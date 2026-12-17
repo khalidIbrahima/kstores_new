@@ -574,3 +574,9 @@ Les directions ci-dessous sont un point de départ. Les ajuster si les vraies ph
       - dans Chrome contre le site construit, avec 3 vrais produits (photos réelles) : captures 390 et 1440 px regardées ;
       - MP4 fabriqués dans le navigateur : 1080p WebCodecs (T2, 14,3 s de fabrication, H.264 High 1080×1920 30 i/s, 14,93 s, AAC, −14,1 LUFS, moov en tête) ; 720p forcé (T4) ; repli MediaRecorder (T5, 720p, temps réel) ; nom du fichier téléchargé correct ; planches regardées.
     - Reste : essai sur le téléphone de Khalidou après la mise en ligne.
+- **17 déc., mise en ligne groupée** (accord de Khalidou : « oui ») :
+  - SQL Lots 1–2 appliqué en prod (migration `visites_campagnes_paniers`) : 8 973 visites historiques copiées (17 juil. 2025 → 17 déc. 2026), `page_visits` et `product_views` intactes (8 394 et 2 627 lignes), `track`, `admin_stats`, `admin_carts`, `create_order` exécutables par `service_role` seulement, `private` fermé à anon.
+  - `main` avancé sur `mise-en-ligne` (758de30), déploiement Vercel Production terminé.
+  - Vérifié en prod (navigateur de Claude) : accueil et fiche produit s'affichent ; une visite `?utm_source=instagram&utm_campaign=verif-claude` est enregistrée avec la page, le produit, la provenance et la campagne gardées de page en page, et le lieu de Vercel (Council Bluffs : centre de données, donc exclu des statistiques).
+  - Constat, déjà présent avant : les boutons de partage de la fiche produit envoient un lien vide (`window.location.href` lu au rendu serveur). À corriger au prochain envoi.
+  - À faire par Khalidou : commande test, connexion Google, visite utm en navigation privée, vidéo sur son téléphone ; puis accord pour les SQL de fermeture.
