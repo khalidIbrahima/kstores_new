@@ -483,7 +483,7 @@ Les directions ci-dessous sont un point de départ. Les ajuster si les vraies ph
   - 17 déc. : **code écrit sur la branche `securite-commandes`** (commit local, pas encore poussé).
     - Routes : `/api/orders`, `/api/orders/track`, `/api/orders/[orderId]`, `/api/me/orders`, `/api/me/profile`, `/api/admin/query` (lecture admin, liste de tables fixe).
     - Fermées : `/api/order-confirmation` (devenue `src/lib/order-emails.ts`) ; admin exigé pour `/api/order-status` et `/api/whatsapp`.
-    - WhatsApp côté serveur (`TWILIO_*`, les anciens noms ne servent que de repli).
+    - WhatsApp côté serveur, avec les variables `TWILIO_*`. **Khalidou n'envoie pas de WhatsApp via Twilio aujourd'hui** (17 déc.) : sans ces variables, rien n'est envoyé, sans erreur. Les anciens `NEXT_PUBLIC_TWILIO_*` ne sont plus lus du tout.
     - Le retour Wave mène à `/orders/track/<id>`.
     - Champ téléphone retiré de `/profile` : la colonne n'existe pas, l'enregistrement échouait toujours.
   - SQL : `db/securite-commandes-1-create-order.sql` (additif : `create_order`, `find_orders`) et `db/securite-commandes-2-fermeture.sql` (politiques et fonctions, copie de sauvegarde dans `private.politiques_avant_lot0`).
@@ -496,11 +496,10 @@ Les directions ci-dessous sont un point de départ. Les ajuster si les vraies ph
   - Parcours complet non testé en local : ni Supabase ni Google ne sont joignables depuis l'espace de travail. Ce sera la commande de test de Khalidou.
   - **Prochaines étapes, chacune avec l'accord de Khalidou** :
     1. SQL étape 1 en prod (additif) ;
-    2. poser `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_NUMBER`, `ADMIN_WHATSAPP_NUMBER` dans Vercel (Khalidou) ;
-    3. déployer ;
-    4. commande de test et connexion par Khalidou ;
-    5. SQL étape 2 ;
-    6. retirer les `NEXT_PUBLIC_TWILIO_*` de Vercel et changer le jeton chez Twilio.
+    2. déployer ;
+    3. commande de test et connexion par Khalidou ;
+    4. SQL étape 2 ;
+    5. Khalidou regarde si des variables `NEXT_PUBLIC_TWILIO_*` existent dans Vercel et les supprime. Si un vrai jeton y était, il le change chez Twilio.
 - [ ] Lot 1 — visites, provenance, campagnes, régions
 - [ ] Lot 2 — paniers
 - [ ] Lot 3a — prototypes vidéo T1 / T2 / T3
