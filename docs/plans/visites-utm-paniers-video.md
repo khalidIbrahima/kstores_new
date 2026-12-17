@@ -125,6 +125,91 @@ Constat du 17 déc. 2026, vérifié en base en se plaçant dans le rôle `anon` 
 
 > Après la fermeture, prévenir Khalidou que ces données étaient lisibles jusque-là. C'est à lui de juger s'il y a quelque chose à faire au-delà.
 
+### Lot 0 — constats complémentaires (lecture du code, 17 déc.)
+
+Rien n'a été lu en prod. Ce qui suit vient du code ; les points marqués « à vérifier » demandent la requête en lecture seule plus bas.
+
+- **`auth.uid()` ne sert à rien ici**
+  - Les clients et les admins connectés avec Google n'ont **pas de session Supabase** : pour la base, ils sont `anon`.
+  - Les comptes e-mail ont une session, mais `profiles.id` est tiré au hasard à la création du profil, et `orders.user_id` vaut `profiles.id`. Donc `user_id = auth.uid()` ne correspond à personne.
+  - **Conséquence** : la politique « propriétaire » du point 4 ne marcherait pas. Toutes les lectures de commandes (client, suivi, admin) doivent passer par le serveur, et la base ne donne **aucun** droit à `anon` ni à `authenticated` sur ces tables.
+- **`profiles` (à vérifier, probablement grave)**
+  - `AuthContext` lit, crée et modifie les profils Google **en anonyme**, et `admin/users` change `is_admin` depuis le navigateur.
+  - Si la politique UPDATE de `profiles` est ouverte comme celle d'`orders`, **n'importe qui peut se donner `is_admin = true`**, puis utiliser toutes les routes `/api/admin/*` (clé service). C'est plus grave que la lecture des commandes.
+- **Relais ouverts**
+  - `/api/order-confirmation` : envoie un e-mail depuis `noreply@kapitalstores.com`, avec le contenu reçu, à l'adresse reçue, sans contrôle. Envoie aussi une alerte Telegram.
+  - `/api/order-status` : même chose pour les e-mails de statut.
+  - `/api/whatsapp` : envoie n'importe quel message WhatsApp à n'importe quel numéro avec le compte Twilio. Aucun code ne l'appelle.
+- **Jeton Twilio public (à vérifier)** : `src/lib/whatsapp.ts` lit `NEXT_PUBLIC_TWILIO_AUTH_TOKEN` et appelle Twilio **depuis le navigateur**. Si cette variable est remplie dans Vercel, le jeton est dans le JavaScript public du site, et il faudra le changer chez Twilio une fois le code corrigé.
+- **Prix** : le prix payé est `products.price` (`ProductCard` barre `old_price`). Les dates de promotion ne sont appliquées nulle part : l'admin change `price` lui-même. Le serveur prendra donc `products.price`.
+- **Stock** : la boutique n'affiche ni ne contrôle le stock (`inventory` / `stock`). Seul `isActive` filtre les produits.
+- **Retour Wave** : `success_url` mène à `/orders?success=true&order=…`, une page réservée aux clients connectés, qui ignore ces paramètres. Un client invité qui vient de payer arrive sur une page vide.
+- **Newsletter** : `/api/newsletter` écrit avec la clé publique (upsert). Il faut passer à la clé service avant de fermer la table.
+- **Admin dans le navigateur** : en plus des lectures listées plus haut, `admin/orders/[id]` **modifie** `orders` directement (remise, frais de livraison, lignes), et `supplier-orders`, `suppliers`, `newsletter`, `users` et `customers` lisent leurs tables directement.
+- **Postgres** : un Postgres 16 est disponible dans l'espace de travail pour les tests. Le réseau de l'espace de travail ne joint ni kapitalstores.com ni Supabase.
+
+### Lot 0 — solution proposée (en attente de l'accord de Khalidou)
+
+Principe : **la base ne fait confiance qu'au serveur.** Les tables sensibles n'ont plus aucun droit pour `anon` ni pour `authenticated`. Seules les routes Next.js, avec la clé service, y accèdent, après leurs propres contrôles.
+
+1. **`POST /api/orders`** : création de commande.
+   - Reçoit : nom, téléphone, e-mail facultatif, adresse, position facultative, lignes `{product_id, quantity}`, jeton Turnstile. **Aucun prix.**
+   - Contrôles :
+     - champs bornés en longueur ;
+     - 1 à 30 lignes, quantité entière de 1 à 50 ;
+     - produits existants et `isActive` ;
+     - Turnstile, comme sur Contact et Connexion.
+   - Prix et total : recalculés depuis `products.price`. Les frais de livraison restent « à déterminer » par l'admin, comme aujourd'hui.
+   - `user_id` : tiré de la session (cookie ou jeton), jamais du corps de la requête.
+   - **Écriture atomique** : une fonction SQL `create_order(p jsonb)`, exécutable **seulement par `service_role`**, insère la commande et ses lignes dans la même transaction.
+   - Notifications envoyées **par le serveur**, avec les valeurs de la base : e-mails client et admin, Telegram, WhatsApp. Le contenu des messages ne change pas.
+   - Renvoie : l'id, le total et les lignes à afficher. Le navigateur appelle ensuite `/api/wave` comme aujourd'hui (cette route lit déjà le montant en base).
+2. **Relais fermés**
+   - `/api/order-confirmation` disparaît comme route publique : son code devient une fonction appelée par `/api/orders`.
+   - `/api/order-status` exige une session admin et lit l'e-mail en base.
+   - `/api/whatsapp` exige une session admin.
+   - WhatsApp passe côté serveur, avec des variables **sans** `NEXT_PUBLIC_`. Khalidou les pose lui-même dans Vercel.
+3. **Suivi de commande**
+   - `POST /api/orders/track` : numéro court (8 caractères) ou complet, **plus** le téléphone ou l'e-mail de la commande. Renvoie seulement les commandes où les deux correspondent. Comparaison du téléphone sur les 9 derniers chiffres.
+   - `GET /api/orders/[id]` : la page `/orders/track/<uuid>` et les pages de confirmation, avec seulement les champs du suivi et de la facture.
+   - Fin de la lecture des 200 commandes.
+   - Le retour Wave mène à `/orders/track/<id>`.
+4. **Espace client** : `GET /api/me/orders` (session Google ou e-mail → profil → commandes) pour `/orders` et `/profile`.
+5. **Admin** : routes `GET` sous `/api/admin/*` pour toutes les lectures listées. Les modifications faites dans le navigateur passent par les routes `PATCH` et `POST` qui existent déjà. `/api/newsletter` passe à la clé service.
+6. **SQL `db/securite-commandes.sql`**
+   - Rejouable, sans DELETE ni DROP de données.
+   - Supprime les **politiques** existantes de `orders`, `order_items`, `newsletter_subscribers`, `supplier_orders`, `supplier_order_items` et `supplier_product`.
+   - Active le RLS partout et retire les droits de table à `anon` et `authenticated`.
+   - Ajoute `create_order`.
+   - `profiles` : traité à part, après lecture des politiques réelles (lot 0 bis si besoin).
+7. **Tests**
+   - Postgres jetable : rôles `anon`, `authenticated` et `service_role` comme chez Supabase, politiques actuelles recopiées, SQL joué **deux fois**. Puis vérifier :
+     - `anon` et `authenticated` ne lisent, ne modifient et ne suppriment rien ;
+     - `create_order` refuse `anon` ;
+     - un faux prix est remplacé par le prix réel ;
+     - un produit inactif et une quantité hors bornes sont refusés.
+   - Tests unitaires des routes (validation, correspondance du téléphone).
+   - `npm run build` et `npm run lint` ; captures 390 et 1440 px du paiement et du suivi.
+   - Parcours complet en local si un Supabase local peut tourner ici ; sinon, le dire à Khalidou.
+8. **Mise en ligne** : inchangée (code, puis commande de test de Khalidou, puis SQL), chaque étape avec son accord.
+
+**Requête en lecture seule demandée à Khalidou** (éditeur SQL Supabase). Elle donne les politiques et les colonnes réelles, pour le Postgres jetable et pour le SQL :
+```sql
+select tablename, policyname, cmd, roles, qual, with_check
+from pg_policies where schemaname = 'public' order by 1, 2;
+
+select c.relname, c.relrowsecurity
+from pg_class c join pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'public' and c.relkind = 'r' order by 1;
+
+select table_name, column_name, data_type, is_nullable, column_default
+from information_schema.columns
+where table_schema = 'public'
+  and table_name in ('orders','order_items','products','profiles','newsletter_subscribers',
+                     'supplier_orders','supplier_order_items','supplier_product')
+order by table_name, ordinal_position;
+```
+
 ---
 
 ## Lot 1 — Visites, provenance, campagnes UTM, villes et régions
@@ -375,7 +460,9 @@ Les directions ci-dessous sont un point de départ. Les ajuster si les vraies ph
 
 ## Avancement
 
-- [ ] Lot 0 — sécurité des commandes (constat fait le 17 déc., rien de modifié)
+- [ ] Lot 0 — sécurité des commandes
+  - 17 déc. : constat en base (rien de modifié).
+  - 17 déc. : code lu ; constats complémentaires notés (`profiles`, relais e-mail et WhatsApp, jeton Twilio, `auth.uid()` inutilisable). Solution proposée à Khalidou. **En attente** : son accord et le résultat de la requête en lecture seule. Aucun code écrit, rien appliqué en prod.
 - [ ] Lot 1 — visites, provenance, campagnes, régions
 - [ ] Lot 2 — paniers
 - [ ] Lot 3a — prototypes vidéo T1 / T2 / T3
