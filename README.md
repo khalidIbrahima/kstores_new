@@ -15,7 +15,7 @@ Le dépôt contient deux surfaces principales :
 - Supabase pour l'authentification et les données
 - PostHog pour l'analytics
 - Resend pour les emails transactionnels
-- Wave et Twilio/WhatsApp pour les paiements et notifications
+- Wave pour les paiements ; e-mails (Resend) et Telegram pour les notifications
 
 ## Démarrage local
 
@@ -43,8 +43,6 @@ Le projet attend au minimum les variables suivantes :
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 NEXT_PUBLIC_GOOGLE_CLIENT_ID=
-NEXT_PUBLIC_SUPABASE_CALLBACK_URL=
-NEXT_PUBLIC_GOOGLE_REDIRECT_URL=
 
 NEXT_PUBLIC_POSTHOG_KEY=
 NEXT_PUBLIC_POSTHOG_HOST=
@@ -57,12 +55,8 @@ NEXT_PUBLIC_ADMIN_EMAIL=
 WAVE_API_KEY=
 SUPABASE_SERVICE_ROLE_KEY=
 
-NEXT_PUBLIC_TWILIO_ACCOUNT_SID=
-NEXT_PUBLIC_TWILIO_AUTH_TOKEN=
-NEXT_PUBLIC_TWILIO_WHATSAPP_NUMBER=
 NEXT_PUBLIC_ADMIN_WHATSAPP_NUMBER=
 
-NEXT_PUBLIC_PRODUCTION_URL=
 PROD=
 ```
 

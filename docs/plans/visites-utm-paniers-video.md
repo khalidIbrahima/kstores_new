@@ -618,3 +618,10 @@ Les directions ci-dessous sont un point de départ. Les ajuster si les vraies ph
   - polices Archivo WOFF (OFL) dans `assets/og/` ; `src/lib/share.ts` (+ tests), `src/lib/og.tsx`.
 - Vérifié en local (faux PostgREST, vraies photos) : 12 images regardées, balises og/twitter contrôlées. `npm test` 40 OK, build OK, lint sans nouvelle erreur.
 - **17 déc., en ligne** (accord : « ok ») : `main` avancé sur `apercus-liens` (0e3dd1f), déploiement Production terminé. Vérifié en prod : images FuryCube G11 (photo alicdn, −12 %, jusqu'au 3 janvier) et chaise LED (photo Supabase, −20 %) correctes, polices chargées.
+
+## Musiques des vidéos (17 déc. 2026, retours de Khalidou : « tu fais mal le mixage », « des notes trop aiguës », « T2 et T1 surtout » → « c'est beaucoup mieux »)
+
+- Mesures du mix v1 : bas-médium trop fort (500 Hz jusqu'à +6 dB), pas de grave (63 Hz −9 à −12 dB), aigus étouffés, mélodie 3 à 8 dB au-dessus de la batterie, batterie écrêtée puis limiteur actif 85 % du temps ; T2 à +2,6 dBFS après encodage AAC (side stick GM).
+- `scripts/motion/mix.py` v2 : niveaux revus, basse/log drum baissés à chaque kick (sidechain 4 dB), compresseur de bus doux, égalisation du bus vers une courbe cible par octave (3 passes, ±6 dB, aigus +2 dB au plus), batterie limitée (et non écrêtée) et filtrée à 12 kHz, contrôle de la crête vraie après encodage AAC.
+- `scripts/motion/compose.py` : T1 en si mineur (−5), T2 en mi mineur (−8 depuis do mineur ; thème si4–sol5), T3 flûte et célesta une octave plus bas, shaker et maracas plus discrets ; basse jamais sous mi2. `music_check.py score` : 0 problème sur les trois.
+- `public/motion/music-T1..T3.aac` remplacés (−14 LUFS). Branche `mixage-musique`, pas encore en ligne.
