@@ -1,0 +1,382 @@
+# Plan — Visites, campagnes UTM, paniers et vidéos motion pour KapitalStores
+
+> Fichier de suivi : tout agent ou compte peut reprendre le travail à partir d'ici. Le mettre à jour à chaque découverte
+> importante et à la fin de chaque lot (section « Avancement » en bas).
+> Rédigé le 17 déc. 2026 à partir du système déjà en production sur Maison Kodda.
+> Dépôt de référence : `khalidIbrahima/maison-kodda` (Vite + React). Ici : `khalidIbrahima/kstores_new` (Next.js 16).
+
+## Demande de Khalidou
+
+« Je veux mettre en place le même système UTM et vue sur KapitalStores, et les vidéos motion. »
+
+Ses réponses (17 déc.) :
+- **Périmètre** : les quatre blocs.
+  - Provenance et campagnes UTM.
+  - Villes et régions.
+  - Suivi des paniers.
+  - Vidéos motion.
+- **Vidéos** : de **nouveaux styles « tech »**, pensés pour l'électronique (pas les styles de Kodda : Éditorial, Rythmé, Atelier). **Prototypes avant** de construire.
+- **Historique** : on **garde** les ~7 550 visites déjà enregistrées (`page_visits`) dans les nouvelles statistiques.
+
+## Règles de travail (Khalidou)
+
+- **Plan d'abord**, puis tenir ce fichier à jour.
+- **Décisions** : les petits détails, tu les tranches toi-même en privilégiant l'esthétique, la performance, la fiabilité et la sécurité, puis tu le lui dis. Les **choix produit**, tu les lui demandes.
+- **Affichage** : mobile d'abord, et très bon aussi sur grand écran.
+- **Regarder ce qu'on produit** avant de le montrer : captures 390 px et 1440 px, images clés des vidéos.
+- **Vérifier la réalité** (reproduire, regarder la prod) avant d'affirmer quoi que ce soit sur le comportement de l'app.
+- **Tests (e-mails, commandes, connexions)** : uniquement avec **sa propre adresse e-mail** (la lui demander si besoin). Jamais de commande, d'e-mail ou de WhatsApp de test envoyé à quelqu'un d'autre.
+- **Base de données** :
+  - tester d'abord sur un Postgres jetable ou un Supabase local ;
+  - SQL rejouable, sans DELETE ni DROP de données existantes ;
+  - **demander avant** d'appliquer en prod.
+- **Déploiements** : regroupés, peu nombreux, **avec son accord** à chaque fois (« slow down … juste sur les déploiements »).
+- **Secrets** : jamais dans le dépôt ni dans le chat. Khalidou pose lui-même les secrets (Vercel, Supabase).
+- **Code tiers** : ne pas exécuter de code téléchargé sans l'avoir lu.
+
+## Repères techniques KapitalStores
+
+- **Stack et hébergement**
+  - Next.js 16.1.6, React 19, Tailwind 4, `@supabase/supabase-js`. Nom du paquet : `technova`.
+  - Prod : kapitalstores.com. Vercel : projet `kstores-new` (prj_fXJeWvX7MxI0qvLwmaVAkiwoe6EK), équipe team_h3ZStexhTUmwANATjEgGSSGf.
+  - Supabase : `prszfxibvgjeqxadzbfo` (« kstores »). SQL manuel dans `db/*.sql` (pas de dossier de migrations).
+- **Admin**
+  - Pages sous `/admin`, sur le même domaine que la boutique.
+  - Admin = `profiles.is_admin = true`.
+  - Les routes `/api/admin/*` vérifient la session avec `src/lib/admin-auth.ts` (clé service côté serveur). Il n'y a pas de fonction SQL `is_admin()`.
+- **Suivi actuel**
+  - `src/lib/analytics.ts` insère directement depuis le navigateur (clé publique) dans :
+    - `page_visits` : page_path, session_id (sessionStorage `ks-session-id`), user_agent, referrer ; colonnes `ip_address`, `location`, `user_id` présentes ;
+    - `product_views` : ~2 440 lignes.
+  - `src/components/AnalyticsTracker.tsx` ignore `/admin`.
+  - Page admin `src/app/admin/analytics/page.tsx` (« Statistiques », 7/30/90 j).
+  - `src/app/api/analytics/route.ts` est vide ; PostHog a été retiré.
+  - Première visite le 23 juil. 2025 ; 200 visites sur les 30 derniers jours.
+- **Panier**
+  - `src/context/CartContext.tsx`, localStorage `technova-cart`, lignes `{ product, quantity }`. Le coloris n'est pas gardé dans le panier.
+  - Les tables `abandoned_carts` et `abandoned_cart_items` existent avec 0 ligne. Elles sont prévues pour la relance (nom, e-mail, téléphone) et ne sont pas utilisées. Ne pas s'en servir pour ce suivi anonyme, et ne pas les supprimer.
+- **Commande**
+  - `src/app/checkout/page.tsx` insère **directement** dans `orders` et `order_items` depuis le navigateur.
+  - Le `total` et les `price` sont calculés par le navigateur.
+  - Ensuite : Wave (`/api/wave`) et les notifications.
+- **Produit** (`src/lib/types.ts`)
+  - Prix : `price`, `old_price`.
+  - Images : `image_url`, `image_url1..4`.
+  - Promotion : `promotion_active`, `promotion_start_date`, `promotion_end_date`, `promotion_percentage`.
+  - Autres : `colors`, `properties` (caractéristiques), `slug`, `stock`/`inventory`.
+  - Vérifier dans `ProductCard` / `PromotionBadge` quel champ porte le prix réellement payé.
+- **Partage** : `src/components/SocialShareButtons.tsx` (Facebook, X, WhatsApp, copier le lien), sans UTM.
+- **Marque**
+  - Logo « C » : K sombre plein sur badge vert `#22c55e`, éclair blanc (`public/logo.svg`, `docs/plans/logo-c.md`).
+  - Instagram k.stores.sn. Monnaie : F CFA.
+
+---
+
+## Lot 0 — Sécurité des commandes (À FAIRE EN PREMIER, avant tout le reste)
+
+Constat du 17 déc. 2026, vérifié en base en se plaçant dans le rôle `anon` à l'intérieur d'une transaction annulée. Seuls des comptages ont été lus, aucune donnée.
+
+| Table | Problème | Effet |
+|---|---|---|
+| `orders` | Politique SELECT « Admins can view all orders » avec condition `true` (rôle public) | **N'importe quel visiteur, avec la clé publique, lit les 52 commandes, toutes avec nom, téléphone, e-mail et adresse** |
+| `orders` | Politique UPDATE « OrderUpdate » avec `true` / `true` | N'importe qui peut modifier n'importe quelle commande, y compris `status`, `payment_status` et `total` |
+| `order_items` | SELECT `true`, DELETE `true` | Toutes les lignes sont lisibles, et supprimables par n'importe qui |
+| `newsletter_subscribers` | SELECT, UPDATE et DELETE `true` | La liste est lisible et effaçable par n'importe qui (0 ligne aujourd'hui) |
+| `supplier_orders`, `supplier_product` | RLS désactivé, tous les droits pour `anon` | 12 commandes fournisseur lisibles et modifiables par n'importe qui |
+| Commande | `total` et prix des lignes envoyés par le navigateur | Commande possible à un prix choisi par le client |
+
+**Attention : une partie du site dépend de ces failles.** Fermer les politiques sans rien changer d'autre casserait le site :
+- **Commande** : `checkout/page.tsx` fait `insert(...).select().single()` en anonyme, ce qui a besoin du SELECT.
+- **Suivi de commande** :
+  - `orders/track/page.tsx` charge jusqu'à **200 commandes récentes** côté navigateur, puis filtre. Toutes les commandes partent donc chez chaque visiteur qui cherche la sienne.
+  - `orders/track/[id]`, `checkout/confirmation/[orderId]` et `checkout/success` lisent aussi en anonyme.
+- **Admin** : ces pages lisent `orders` avec le client navigateur au lieu de `/api/admin/*` :
+  - `admin/page.tsx`, `admin/orders`, `admin/orders/[id]`, `admin/reports`, `admin/guest-customers`, `admin/support` ;
+  - `admin/products/[id]` pour `order_items`.
+
+À faire, sur une branche dédiée, après validation de Khalidou :
+
+1. **Créer la commande côté serveur** : route `/api/orders` (clé service) ou RPC `security definer` `create_order`.
+   - Recalculer les prix depuis `products`, promotion en cours comprise. Ignorer le prix du navigateur.
+   - Contrôler les quantités (1..N), que le produit est actif et qu'il est en stock.
+   - Brancher Turnstile s'il n'y est pas déjà (`src/components/Turnstile.tsx` et `src/lib/turnstile.ts` existent).
+   - Renvoyer seulement l'id et ce qu'il faut pour Wave.
+   - Garder la suite telle quelle : Wave, notifications, Telegram, WhatsApp, e-mail.
+2. **Suivi de commande** : une RPC ou une route qui renvoie **une** commande.
+   - Entrée : id de la commande (uuid) et téléphone ou e-mail du client.
+   - Sortie : seulement les champs utiles au suivi.
+   - Supprimer la lecture des 200 commandes.
+3. **Admin** : toutes les lectures et écritures passent par `/api/admin/*` (déjà en place pour une partie), ou par une politique `exists(select 1 from profiles where id = auth.uid() and is_admin)`.
+4. **Politiques**
+   - `orders` et `order_items` :
+     - SELECT réservé au propriétaire (`user_id = auth.uid()`, sans le cas `user_id is null`) et aux admins ;
+     - UPDATE et DELETE réservés aux admins ;
+     - INSERT anonyme retiré une fois l'étape 1 en ligne.
+   - `newsletter_subscribers` : INSERT seul pour le public (via `/api/newsletter`), tout le reste pour les admins.
+   - `supplier_*` : activer le RLS, accès admin et service seulement.
+5. **Ordre de mise en ligne** :
+   1. le code, qui n'a plus besoin des droits anonymes ;
+   2. une commande de test passée en prod par Khalidou avec sa propre adresse ;
+   3. seulement ensuite, le SQL qui ferme les politiques.
+6. **Tests**
+   - Postgres jetable : `anon` ne lit aucune commande et son UPDATE est refusé.
+   - Une commande envoyée avec un faux prix est enregistrée au prix réel.
+   - Parcours complet en local : panier, commande, Wave en mode test si possible, suivi, admin.
+
+> Après la fermeture, prévenir Khalidou que ces données étaient lisibles jusque-là. C'est à lui de juger s'il y a quelque chose à faire au-delà.
+
+---
+
+## Lot 1 — Visites, provenance, campagnes UTM, villes et régions
+
+Reprendre l'architecture de Kodda, décrite dans ses docs `statistiques.md`, `visites-villes.md` et `campagnes-paniers.md` (dépôt maison-kodda).
+
+### Principe
+```
+navigateur (src/lib/track.ts) ──POST /api/track (même origine)──▶ route Next.js src/app/api/track/route.ts
+  {kind, path, product_id, source, campaign, device}               + IP (x-real-ip), pays/région/ville (en-têtes x-vercel-ip-*)
+                                                                   + user-agent + sig = TRACK_SECRET (variable serveur)
+                                                  ──rpc track(p)──▶ Supabase public.track(p) : n'écrit que si sig correspond
+```
+
+**Pourquoi** : aujourd'hui, n'importe qui peut insérer de fausses visites avec la clé publique, et l'IP comme le lieu ne sont pas fiables. Les en-têtes `x-vercel-*` sont posés par Vercel et le client ne peut pas les imposer.
+
+### Route `/api/track` (Kodda : `api/track.ts`)
+- **Origines acceptées** : `kapitalstores.com`, `www.`, les prévisualisations `kstores-new*.vercel.app`, `localhost`.
+- **Corps** : 4 Ko au plus.
+- **Réponse** : **toujours 204**, jamais d'erreur visible. Elle attend Supabase 2 s au plus.
+- **Sans `TRACK_SECRET`** : 204, rien n'est envoyé.
+- **Appareil de l'équipe** (voir plus bas) : rien n'est envoyé.
+
+### Navigateur (Kodda : `src/track.ts`, `src/source.ts`)
+- **Envoi** : un petit `fetch` keepalive, sans supabase-js.
+  - Pages vues : au repos du navigateur (`requestIdleCallback`).
+  - Actions (ajout au panier, commande) : tout de suite.
+  - Rien sur `/admin`.
+- Ce module remplace les insertions de `src/lib/analytics.ts` (`trackPageVisit`, `trackProductView`). `AnalyticsTracker` appelle le nouveau module.
+
+### Provenance (copier `src/source.ts` de Kodda et ses tests)
+- **Ordre de lecture** :
+  1. `utm_source`, avec les alias ig → instagram, fb → facebook, wa → whatsapp, tg → telegram, twitter → x, msg → messenger, an → audience_network. Les valeurs Meta `{{site_source_name}}` sont couvertes par ces alias.
+  2. Sinon un identifiant de clic : `fbclid` (instagram si le référent est instagram.com), `gclid`, `ttclid`.
+  3. Sinon le domaine du référent, ou `direct`.
+- **Moment** : lue à l'arrivée, avant toute navigation interne, puis gardée pour la session (sessionStorage).
+
+### Campagne
+- `utm_campaign` nettoyé : minuscules, sans accents, `[a-z0-9_-]`, 40 caractères. C'est la même règle que `slugCampaign` de Kodda.
+- Gardée pour la session, comme la provenance.
+
+### Types d'événements
+- `view` : page vue. Sur une fiche produit, l'événement porte le `product_id`, ce qui remplace `product_views`.
+- `cart` : ajout au panier.
+- `checkout` : commande enregistrée.
+- `panier` : état du panier (lot 2).
+
+### Vie privée (comme Kodda)
+- **IP** : jamais stockée. Visiteur = SHA-256(sel du jour + IP + user-agent). Le sel est aléatoire et supprimé après 2 jours.
+- **Robots ignorés** : user-agent vide, ou contenant bot, crawl, spider, headless, lighthouse, preview, facebookexternalhit, whatsapp.
+- **Limites** : 120 événements par heure et par visiteur ; rétention de 90 jours.
+- **Attention** : `page_visits` a une colonne `ip_address`. Vérifier si elle est remplie et le signaler à Khalidou. Le nouveau système ne s'en sert pas.
+
+### Appareil de l'équipe
+- À l'ouverture de l'admin, si la session admin est valide, poser le cookie `ks_equipe=1` (Secure, SameSite=Lax, 400 jours, rien de personnel).
+- Avec ce cookie, ni le navigateur ni `/api/track` n'envoient quoi que ce soit.
+- Un interrupteur « Compter mes visites de la boutique » dans Statistiques permet de le retirer.
+
+### Régions
+- Enregistrer `x-vercel-ip-country-region`.
+- **Sénégal** : noms des 14 régions, plus une table ville → région pour les lignes qui n'ont pas de région. Copier `private.norm_city`, `private.sn_region`, `private.region_name` et `private.visit_region` de la migration Kodda `20261216090000_visites_regions.sql`.
+- **Centres de données** : copier la liste des villes (`private.dc_city`). Ces visites sont exclues des chiffres et comptées à part : « Centres de données (robots probables) : N ».
+- Note sous la carte : « Lieu estimé d'après la connexion internet : la région est fiable, la ville peut correspondre à celle de l'opérateur. »
+
+### Base
+- **Stockage** : schéma `private` non exposé, avec `private.events` et `private.kv` (secret `track_secret`, sel du jour).
+- **`public.track(p jsonb)`** : `security definer`, `search_path ''`, n'échoue jamais.
+- **`public.admin_stats(from, to)`** :
+  - réservé aux admins (`profiles.is_admin` de `auth.uid()`, sinon `FORBIDDEN`), période de 92 jours au plus ;
+  - renvoie : totaux, série par heure ou par jour, provenances, appareils, pays, régions (avec leurs villes), centres de données, produits les plus vus, pages, `campaigns` [{campaign, source, visitors, carts, checkouts, orders}], commandes par provenance.
+  - Variante possible : une route `/api/admin/stats` avec la clé service. Choisir la plus simple et la plus sûre, et noter le choix ici.
+- **`orders`** : colonnes `source` et `campaign`, facultatives et validées, remplies par la création de commande côté serveur (lot 0).
+
+### Historique conservé
+- Copier une seule fois `page_visits` et `product_views` dans `private.events` :
+  - provenance déduite du `referrer` quand il existe (même règle que `sourceOf`), sinon `direct` ;
+  - visiteur = empreinte de `session_id` ;
+  - pas de ville.
+- Les tables d'origine ne sont **ni modifiées ni supprimées**.
+- Copie rejouable sans doublon : garder la clé d'origine dans une colonne.
+- Après la mise en ligne, et avec l'accord de Khalidou, retirer l'INSERT anonyme sur `page_visits` et `product_views`.
+
+### Admin : page Statistiques (refonte de `admin/analytics/page.tsx`)
+- Reprendre la carte Visites de Kodda, dans le style de l'admin KapitalStores.
+- **Périodes** : Auj., Hier, 7 j, 30 j, Période (deux dates).
+- **Contenu** : totaux et courbe, puis les blocs Provenance, Campagnes, Appareils, Pays, Régions (un toucher affiche les villes), Produits les plus vus, Pages.
+- **Disposition** : une colonne sur téléphone, deux piles sur ordinateur.
+
+### Générateur de liens de campagne (Kodda : « Lien de campagne »)
+- Accessible depuis Statistiques et depuis la fiche produit de l'admin.
+- **Champs** :
+  - réseau : Instagram, Facebook, TikTok, WhatsApp, Google, Autre ;
+  - nom de campagne libre, transformé (`noel-2026`) ;
+  - page : l'accueil ou un produit.
+- **Sortie** :
+  - lien copié en un toucher ;
+  - bloc « Paramètres pour Meta Ads » : `utm_source={{site_source_name}}&utm_medium=paid&utm_campaign=<nom>`.
+
+### Partage
+- `SocialShareButtons` ajoute `utm_source=<réseau>&utm_medium=social&utm_campaign=partage`.
+- « Copier le lien » ne change pas.
+
+### Variables
+- `TRACK_SECRET` est posé par Khalidou lui-même : dans Vercel (Production et Preview) et dans `private.kv` en SQL.
+- Lui donner la commande `openssl rand -hex 32`, sans générer ni manipuler le secret soi-même.
+
+---
+
+## Lot 2 — Suivi des paniers (anonyme)
+
+Reprendre le V32 de Kodda (`campagnes-paniers.md`, `src/track.ts` `trackCart`, `api/track.ts` `cartOf`).
+
+### Numéro de panier
+- Un uuid aléatoire en localStorage `ks-panier`.
+- Créé au premier ajout, effacé après la commande ou quand le panier est vidé.
+- Il ne contient ni nom, ni téléphone, ni IP. Il n'est pas créé depuis l'admin ni sur un appareil de l'équipe.
+
+### Envoi
+- À chaque changement dans `CartContext` (ajout, retrait, quantité), l'état complet du panier part en type `panier` vers `/api/track`.
+- Lignes envoyées : `{product_id, qty}`, plus `color` si le coloris est gardé un jour. **Aucun prix.**
+- Envois regroupés sur 0,8 s, et envoyés tout de suite si la page est quittée.
+
+### Table `private.carts`
+- **Colonnes** : id, created_at, updated_at, items, value, region, source, campaign, country, city, device, status (`ouvert` | `commande`), order_id.
+- **Montant (`value`)** : **calculé par la base** à partir du prix réel, promotion en cours comprise. Le prix du navigateur n'est jamais lu.
+- **Contrôles** : lignes invalides ignorées ; 60 mises à jour par heure et par panier ; 10 nouveaux paniers par heure et par visiteur ; rétention de 90 jours.
+- **Commande** : la création de commande côté serveur (lot 0) reçoit le numéro de panier, passe le panier à `commande` et y note l'id de la commande.
+
+### Statuts
+- **Commandé**.
+- **En cours** : modifié il y a moins de 24 h.
+- **Abandonné** : pas touché depuis 24 h ou plus.
+- Un panier vidé par le client est supprimé ; il ne compte pas comme abandonné.
+- Taux d'abandon = abandonnés / (abandonnés + commandés).
+
+### Admin : page « Paniers » (`/admin/paniers`, admins seulement)
+- **Périodes** : Auj., 7 j, 30 j, 90 j.
+- **Totaux** : paniers, commandés, abandonnés, taux d'abandon, montant abandonné.
+- **Blocs** : par campagne ; produits les plus abandonnés.
+- **Liste** :
+  - paginée par **20** : précédent / suivant, numéros de page sur ordinateur, « Page x sur n » sur téléphone ;
+  - filtrable par statut ;
+  - chaque ligne : vignette, produit, qté, montant, ville, provenance · campagne, statut.
+- **Style** : **pas de bordure colorée à gauche** sur les cartes (Khalidou trouve ça « too AI slop »).
+- **Boutons** : « Actualiser » sur Statistiques et Paniers ; « Revenir en haut » s'il n'existe pas déjà dans l'admin (`src/components/ScrollToTop.tsx` existe côté boutique, à vérifier).
+
+---
+
+## Lot 3 — Vidéos motion par produit (prototypes d'abord)
+
+Référence : `docs/video-motion.md` de Kodda, le code `src/motion/` (moteur sans React) et `scripts/motion/` (rendu des prototypes et musique).
+
+### Ce qu'on garde de Kodda (déjà validé par Khalidou)
+
+**Format**
+- Vertical 9:16, 1080×1920, 30 i/s, 12 à 15 s.
+- MP4 H.264 + AAC, à −14 LUFS.
+- Zones sûres des Reels : rien d'important dans les 250 px du haut ni dans les 400 px du bas.
+
+**Fabrication dans le navigateur de l'admin**, sans serveur
+- Encodage : WebCodecs `VideoEncoder` + `mp4-muxer` (licence MIT).
+- Replis : 720p si l'appareil est lent ; `MediaRecorder` si WebCodecs manque.
+- Musique **précalculée** en AAC (`public/motion/`), copiée telle quelle dans le MP4. Pas d'AudioEncoder, qui manque sur iOS. Le premier paquet AAC (amorce) est écarté à l'assemblage.
+
+**Moteur à porter**
+- Fichiers : `ease.ts`, `film.ts`, `draw.ts`, `layout.ts`, `load.ts`, `encode.ts`, `piece.ts`. Ils sont autonomes et ne dépendent pas de Vite.
+- Dans Next.js : un composant client chargé à la demande (`dynamic(() => import(...), { ssr: false })`).
+
+**Prix**
+- Prix réel, en F CFA par défaut, ou « Sans prix ».
+- Si une promotion est en cours : ancien prix barré, nouveau prix mis en valeur, badge « −NN % », et « Jusqu'au … » s'il y a une date de fin.
+- Jamais de faux prix barré.
+
+**Admin**
+- Bouton « Vidéo » sur la fiche produit. Il ouvre une feuille avec :
+  - le choix du style (vignettes) et les options ;
+  - « Créer la vidéo », puis une barre de progression avec « Annuler » ;
+  - un aperçu, « Télécharger » (fichier `kapitalstores-<slug>-<style>.mp4`) et « Partager » (`navigator.share` avec le fichier).
+- CSP : ajouter `media-src 'self' blob:` si une CSP existe.
+
+**Musique**
+- Originale et libre de droits, composée en code (skill `music-composition`).
+- Notes écrites en MIDI, rendues avec des instruments échantillonnés FluidR3_GM (licence MIT), mixées à −14 LUFS.
+- Contrôler la justesse, l'harmonie et les bandes de fréquence avant de la faire écouter : Khalidou a déjà refusé une musique « synthé » mal accordée.
+- Base de travail : `docs/musique-cours.md` de Kodda.
+
+### Nouveau : 3 directions « tech » (à prototyper, Khalidou choisit)
+
+**Matière disponible** : photos produit (`image_url`, `image_url1..4`), caractéristiques (`properties`), coloris, prix et promotion. **Pas de 3D** chez KapitalStores : tout part des photos.
+
+Les directions ci-dessous sont un point de départ. Les ajuster si les vraies photos s'y prêtent mal, et rester loin des clichés (néon violet, glitch gratuit).
+
+- **T1 « Fiche technique »**
+  - Ambiance calme et précise, comme une fiche d'ingénieur.
+  - Le produit est détouré sur un fond clair ou sombre de la marque.
+  - Des lignes de cote se tracent vers des points du produit et font apparaître 3 ou 4 caractéristiques tirées de `properties` (autonomie, stockage, écran…).
+  - Fin : le prix, puis « Commander sur kapitalstores.com ».
+- **T2 « Drop rythmé »**
+  - Musique afrobeats ou amapiano légère.
+  - Coupes calées sur le temps, plans serrés sur les détails (photos recadrées et zoomées), coloris qui défilent sur le temps fort.
+  - Le prix tombe sur la mesure clé ; s'il y a une promotion, elle arrive en tampon.
+  - Fin sur le badge vert et l'éclair du logo.
+- **T3 « Unboxing »**
+  - Une boîte stylisée, dessinée en 2D sur canvas, s'ouvre.
+  - Le produit en sort et se pose sur une ombre réelle ; les photos défilent ensuite comme des cartes.
+  - Fin sur le prix et le logo.
+
+**Règles communes aux trois styles**
+- Le vert `#22c55e` du logo est le **seul** accent.
+- Police du site (à vérifier dans `layout.tsx`).
+- Les photos dont le fond n'est pas uni sont mises en cartes encadrées.
+- Le style doit marcher de 1 à 6 coloris et avec des noms longs (repli à la ligne).
+
+### Étapes
+1. **Prototypes**, sur 2 vrais produits de la base dont au moins un en promotion.
+   - Par direction : un MP4 et une planche de 8 images clés.
+   - Rendu image par image dans Chrome sans écran (horloge avancée pas à pas), puis ffmpeg.
+   - Regarder les images clés soi-même avant de les envoyer.
+   - Envoyer à Khalidou et **attendre son choix** : une direction, plusieurs, ou des retouches.
+2. **Intégration dans l'admin**, seulement après son choix.
+3. **Tests**
+   - ffprobe : H.264 1080×1920 à 30 i/s, durée à ±0,1 s, piste AAC présente.
+   - Dans Chrome : lecture, nom du fichier téléchargé, 0 erreur console.
+   - Les deux replis : 720p forcé, puis `MediaRecorder`.
+   - Pour finir, un essai sur le téléphone de Khalidou (iOS et Android si possible).
+
+---
+
+## Ordre de travail et mises en ligne
+
+1. **Lot 0 (sécurité)**
+   - Branche `securite-commandes`, tests, accord de Khalidou.
+   - Mise en ligne du code, commande de test par Khalidou, puis SQL des politiques, avec son accord.
+2. **Lots 1 et 2 ensemble** (branche `visites-campagnes-paniers`)
+   - SQL testé deux fois de suite sur un Postgres jetable :
+     - il est rejouable et les données existantes restent intactes ;
+     - `anon` ne lit rien de `private` ;
+     - un faux `sig` n'écrit rien ;
+     - un faux prix de panier est ignoré.
+   - Tests unitaires de `sourceOf` et `campaignOf`, captures 390 et 1440 des nouvelles pages.
+   - Mise en ligne, chaque étape avec l'accord de Khalidou : le SQL, puis le secret (posé par Khalidou), puis le site.
+   - Vérifier en prod qu'une visite `?utm_source=instagram&utm_campaign=test`, faite par Khalidou en navigation privée, apparaît bien.
+   - **Ne pas tester sur une prévisualisation Vercel** : elle écrit dans la base de prod.
+3. **Lot 3** : prototypes, choix de Khalidou, intégration, puis mise en ligne avec son accord.
+
+**Avant chaque mise en ligne** : `npm run build`, `npm run lint`, console sans erreur, captures regardées.
+**Après** : `get_runtime_errors` sur Vercel et vérification réelle en prod.
+
+## Avancement
+
+- [ ] Lot 0 — sécurité des commandes (constat fait le 17 déc., rien de modifié)
+- [ ] Lot 1 — visites, provenance, campagnes, régions
+- [ ] Lot 2 — paniers
+- [ ] Lot 3a — prototypes vidéo T1 / T2 / T3
+- [ ] Lot 3b — intégration vidéo (après choix)
