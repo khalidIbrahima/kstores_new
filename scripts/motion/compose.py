@@ -97,6 +97,21 @@ class Song:
                   open(os.path.join(d, 'score.json'), 'w'), indent=0)
 
 
+def transpose(s, up, ren=None, floor=40):
+    """Transpose toute la partition (sauf batterie et effets) ; les notes de basse sous floor remontent d'une octave."""
+    for e in s.notes:
+        if e['stem'] in ('drums', 'fx'):
+            continue
+        e['midi'] += up
+        if e['stem'] in ('bass', 'logdrum') and e['midi'] < floor:
+            e['midi'] += 12
+    s.scale = [(p + up) % 12 for p in s.scale]
+    for c in s.chords:
+        c['pcs'] = sorted({(p + up) % 12 for p in c['pcs']})
+        if ren:
+            c['sym'] = ren.get(c['sym'], c['sym'])
+
+
 def song_b():
     """Musique « Rythmé » de Maison Kodda (scripts/motion/compose.py de maison-kodda), copiée telle quelle."""
     s = Song('A mineur', 112.5, 28, [9, 11, 0, 2, 4, 5, 7, 8], 7)  # mineur harmonique : sol# sensible sur E7
@@ -269,6 +284,10 @@ def song_t1():
     D(20, 36, 90); D(20, 49, 72)                  # accord final
     s.n('fx', 13, 3, 0, 70, 'fx', kind='riser')   # montée discrète vers le prix
     s.stem('fx', 0, 0, 'synth')
+    # 17 déc. : tout descend de 5 demi-tons (mi mineur → si mineur) — Khalidou trouvait des notes trop aiguës (arpège jusqu'au si5,
+    # vibraphone jusqu'au sol5) ; la basse qui passerait sous mi2 remonte d'une octave (inaudible sur un téléphone en dessous)
+    transpose(s, -5, ren={'Em9': 'Bm9', 'Cmaj9': 'Gmaj9', 'G6/9': 'D6/9', 'Dsus4': 'Asus4', 'D/F#': 'A/C#', 'Em7': 'Bm7', 'Em(add9)': 'Bm(add9)'})
+    s.key = 'B mineur'
     return s
 
 
@@ -360,19 +379,19 @@ def song_t3():
 
 def song_t2():
     """Ossature de la musique « Rythmé » de Kodda (amapiano léger, validée par Khalidou), transposée de la mineur à sol mineur.
-    17 déc. : sol mineur (−2) au lieu de do mineur (+3) — Khalidou trouvait des notes trop aiguës (thème jusqu'à ré#6) ;
-    tout descend de 5 demi-tons : thème ré5–la#5, log drum ré2–sol3."""
+    17 déc. : mi mineur (−5) au lieu de do mineur (+3) — Khalidou trouvait des notes trop aiguës (thème jusqu'à ré#6) ;
+    tout descend de 8 demi-tons : thème si4–sol5 ; le log drum qui passerait sous mi2 remonte d'une octave."""
     s = song_b()
-    up = -2
+    up = -5  # 17 déc. (2e retour) : mi mineur, encore 3 demi-tons plus bas — thème si4–sol5
     for e in s.notes:
         if e['stem'] not in ('drums', 'fx'):
             e['midi'] += up
     for e in s.notes:  # log drum : rien sous mi2 (inaudible sur un téléphone) — les notes plus graves remontent d'une octave
         if e['stem'] == 'logdrum' and e['midi'] < 40:
             e['midi'] += 12
-    s.key = 'G mineur'
+    s.key = 'E mineur'
     s.scale = [(p + up) % 12 for p in s.scale]
-    ren = {'Am9': 'Gm9', 'Fmaj9': 'Ebmaj9', 'Dm11': 'Cm11', 'E7(b9)': 'D7(b9)', 'Am': 'Gm'}
+    ren = {'Am9': 'Em9', 'Fmaj9': 'Cmaj9', 'Dm11': 'Am11', 'E7(b9)': 'B7(b9)', 'Am': 'Em'}
     for c in s.chords:
         c['pcs'] = sorted({(p + up) % 12 for p in c['pcs']})
         c['sym'] = ren.get(c['sym'], c['sym'])

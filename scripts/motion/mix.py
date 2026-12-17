@@ -308,9 +308,12 @@ def main():
             k = np.abs(x).max() + 1e-9
             x = x + .35 * np.tanh(3 * x / k) * k * .3
         if sid == 'drums':  # les échantillons GM de batterie ont des attaques très raides (sauts de 1,5 d'un échantillon à l'autre)
-            x = eq(x, [('lp', 16000, .707, 0, 2)])
+            x = eq(x, [('lp', 12000, .707, 0, 4)])  # 12 kHz, 4e ordre : le side stick GM a des pics d'un échantillon que l'AAC fait déborder
         clip = cfg.get('clip', {}).get(sid)
-        if clip:  # écrêtage doux des transitoires de batterie (kick + clap) : −clip dB sous la crête du pupitre
+        if clip and sid == 'drums':  # batterie : limiteur à anticipation (gain lissé) plutôt qu'un écrêtage, qui crée des aigus
+            # que l'AAC fait déborder (mesuré : +2,6 dBFS après encodage sur un coup de T2)
+            x = limiter(x, 20 * np.log10(np.abs(x).max() + 1e-12) - clip, look=.002, rel=.05)
+        elif clip:  # écrêtage doux des transitoires : −clip dB sous la crête du pupitre
             thr = np.abs(x).max() * 10 ** (-clip / 20)
             x = thr * np.tanh(x / thr)
         mid, side = (x[0] + x[1]) / 2, (x[0] - x[1]) / 2
