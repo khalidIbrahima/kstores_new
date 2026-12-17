@@ -1,0 +1,1856 @@
+{
+"id": "T3",
+"title": "Unboxing",
+"key": "F majeur",
+"bpm": 96.0,
+"beats": 22,
+"scale": [
+5,
+7,
+9,
+10,
+0,
+2,
+4
+],
+"stems": {
+"marimba": {
+"program": 12,
+"channel": 0,
+"kind": "gm"
+},
+"guitar": {
+"program": 24,
+"channel": 1,
+"kind": "gm"
+},
+"bass": {
+"program": 33,
+"channel": 2,
+"kind": "gm"
+},
+"flute": {
+"program": 73,
+"channel": 3,
+"kind": "gm"
+},
+"celesta": {
+"program": 8,
+"channel": 4,
+"kind": "gm"
+},
+"drums": {
+"program": 0,
+"channel": 9,
+"kind": "gm"
+},
+"fx": {
+"program": 0,
+"channel": 0,
+"kind": "synth"
+}
+},
+"chords": [
+{
+"b0": 0,
+"b1": 4,
+"sym": "Fadd9",
+"pcs": [
+0,
+5,
+7,
+9
+]
+},
+{
+"b0": 4,
+"b1": 6,
+"sym": "Gm7",
+"pcs": [
+2,
+5,
+7,
+10
+]
+},
+{
+"b0": 6,
+"b1": 7,
+"sym": "C7sus4",
+"pcs": [
+0,
+5,
+7,
+10
+]
+},
+{
+"b0": 7,
+"b1": 8,
+"sym": "C7",
+"pcs": [
+0,
+4,
+7,
+10
+]
+},
+{
+"b0": 8,
+"b1": 12,
+"sym": "F",
+"pcs": [
+0,
+5,
+9
+]
+},
+{
+"b0": 12,
+"b1": 16,
+"sym": "Dm7",
+"pcs": [
+0,
+2,
+5,
+9
+]
+},
+{
+"b0": 16,
+"b1": 17,
+"sym": "Bbmaj7",
+"pcs": [
+2,
+5,
+9,
+10
+]
+},
+{
+"b0": 17,
+"b1": 18,
+"sym": "C7",
+"pcs": [
+0,
+4,
+7,
+10
+]
+},
+{
+"b0": 18,
+"b1": 22,
+"sym": "F",
+"pcs": [
+0,
+5,
+9
+]
+}
+],
+"notes": [
+{
+"beat": 0.00157,
+"grid": 0.0,
+"dur": 0.45,
+"midi": 65,
+"vel": 58,
+"stem": "marimba",
+"voice": "v1"
+},
+{
+"beat": 0.50309,
+"grid": 0.5,
+"dur": 0.45,
+"midi": 69,
+"vel": 50,
+"stem": "marimba",
+"voice": "v2"
+},
+{
+"beat": 0.99567,
+"grid": 1,
+"dur": 0.25,
+"midi": 76,
+"vel": 92,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 1.00378,
+"grid": 1.0,
+"dur": 0.45,
+"midi": 72,
+"vel": 50,
+"stem": "marimba",
+"voice": "v3"
+},
+{
+"beat": 1.50566,
+"grid": 1.5,
+"dur": 0.45,
+"midi": 69,
+"vel": 50,
+"stem": "marimba",
+"voice": "v2"
+},
+{
+"beat": 2.00307,
+"grid": 2.0,
+"dur": 0.45,
+"midi": 67,
+"vel": 58,
+"stem": "marimba",
+"voice": "v4"
+},
+{
+"beat": 2.00467,
+"grid": 2,
+"dur": 0.25,
+"midi": 76,
+"vel": 96,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 2.50541,
+"grid": 2.5,
+"dur": 0.45,
+"midi": 69,
+"vel": 50,
+"stem": "marimba",
+"voice": "v2"
+},
+{
+"beat": 2.99397,
+"grid": 3.0,
+"dur": 0.45,
+"midi": 72,
+"vel": 50,
+"stem": "marimba",
+"voice": "v3"
+},
+{
+"beat": 3.00032,
+"grid": 3,
+"dur": 0.25,
+"midi": 77,
+"vel": 100,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 3.4991,
+"grid": 3.5,
+"dur": 0.25,
+"midi": 77,
+"vel": 70,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 3.49956,
+"grid": 3.5,
+"dur": 0.45,
+"midi": 69,
+"vel": 50,
+"stem": "marimba",
+"voice": "v2"
+},
+{
+"beat": 3.99748,
+"grid": 4.0,
+"dur": 0.25,
+"midi": 82,
+"vel": 30,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 4.0,
+"grid": 4,
+"dur": 4,
+"midi": 0,
+"vel": 88,
+"stem": "fx",
+"voice": "fx",
+"kind": "riser"
+},
+{
+"beat": 4.00567,
+"grid": 4.0,
+"dur": 0.45,
+"midi": 67,
+"vel": 58,
+"stem": "marimba",
+"voice": "v1"
+},
+{
+"beat": 4.2509,
+"grid": 4.25,
+"dur": 0.25,
+"midi": 82,
+"vel": 33,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 4.50191,
+"grid": 4.5,
+"dur": 0.45,
+"midi": 70,
+"vel": 50,
+"stem": "marimba",
+"voice": "v2"
+},
+{
+"beat": 4.50313,
+"grid": 4.5,
+"dur": 0.25,
+"midi": 82,
+"vel": 36,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 4.74957,
+"grid": 4.75,
+"dur": 0.25,
+"midi": 82,
+"vel": 39,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 4.99925,
+"grid": 5.0,
+"dur": 0.25,
+"midi": 82,
+"vel": 42,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 5.00513,
+"grid": 5.0,
+"dur": 0.45,
+"midi": 74,
+"vel": 50,
+"stem": "marimba",
+"voice": "v3"
+},
+{
+"beat": 5.24573,
+"grid": 5.25,
+"dur": 0.25,
+"midi": 82,
+"vel": 45,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 5.49505,
+"grid": 5.5,
+"dur": 0.45,
+"midi": 70,
+"vel": 50,
+"stem": "marimba",
+"voice": "v2"
+},
+{
+"beat": 5.50399,
+"grid": 5.5,
+"dur": 0.25,
+"midi": 82,
+"vel": 48,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 5.74551,
+"grid": 5.75,
+"dur": 0.25,
+"midi": 82,
+"vel": 51,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 5.9996,
+"grid": 6.0,
+"dur": 0.45,
+"midi": 65,
+"vel": 58,
+"stem": "marimba",
+"voice": "v1"
+},
+{
+"beat": 5.99994,
+"grid": 6.0,
+"dur": 0.25,
+"midi": 82,
+"vel": 54,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 6.25325,
+"grid": 6.25,
+"dur": 0.25,
+"midi": 82,
+"vel": 57,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 6.49645,
+"grid": 6.5,
+"dur": 0.25,
+"midi": 82,
+"vel": 60,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 6.49676,
+"grid": 6.5,
+"dur": 0.45,
+"midi": 67,
+"vel": 50,
+"stem": "marimba",
+"voice": "v2"
+},
+{
+"beat": 6.75222,
+"grid": 6.75,
+"dur": 0.25,
+"midi": 82,
+"vel": 63,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 7.00056,
+"grid": 7.0,
+"dur": 0.45,
+"midi": 64,
+"vel": 58,
+"stem": "marimba",
+"voice": "v1"
+},
+{
+"beat": 7.00432,
+"grid": 7.0,
+"dur": 0.25,
+"midi": 82,
+"vel": 66,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 7.25125,
+"grid": 7.25,
+"dur": 0.25,
+"midi": 82,
+"vel": 69,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 7.50095,
+"grid": 7.5,
+"dur": 0.45,
+"midi": 67,
+"vel": 50,
+"stem": "marimba",
+"voice": "v2"
+},
+{
+"beat": 7.50276,
+"grid": 7.5,
+"dur": 0.25,
+"midi": 82,
+"vel": 72,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 7.74622,
+"grid": 7.75,
+"dur": 0.25,
+"midi": 82,
+"vel": 75,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 7.99377,
+"grid": 8.0,
+"dur": 0.45,
+"midi": 65,
+"vel": 70,
+"stem": "marimba",
+"voice": "v1"
+},
+{
+"beat": 7.99916,
+"grid": 8.0,
+"dur": 0.25,
+"midi": 82,
+"vel": 70,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 8.0,
+"grid": 8.0,
+"dur": 1.2,
+"midi": 77,
+"vel": 58,
+"stem": "celesta",
+"voice": "sparkle"
+},
+{
+"beat": 8.00138,
+"grid": 8,
+"dur": 0.25,
+"midi": 49,
+"vel": 70,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 8.00177,
+"grid": 8,
+"dur": 0.95,
+"midi": 84,
+"vel": 80,
+"stem": "flute",
+"voice": "mel"
+},
+{
+"beat": 8.00378,
+"grid": 8,
+"dur": 1.5,
+"midi": 41,
+"vel": 90,
+"stem": "bass",
+"voice": "bass"
+},
+{
+"beat": 8.00469,
+"grid": 8,
+"dur": 0.25,
+"midi": 36,
+"vel": 86,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 8.12,
+"grid": 8.12,
+"dur": 1.2,
+"midi": 81,
+"vel": 52,
+"stem": "celesta",
+"voice": "sparkle"
+},
+{
+"beat": 8.24,
+"grid": 8.24,
+"dur": 1.2,
+"midi": 84,
+"vel": 46,
+"stem": "celesta",
+"voice": "sparkle"
+},
+{
+"beat": 8.24551,
+"grid": 8.25,
+"dur": 0.25,
+"midi": 82,
+"vel": 48,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 8.36,
+"grid": 8.36,
+"dur": 1.2,
+"midi": 89,
+"vel": 40,
+"stem": "celesta",
+"voice": "sparkle"
+},
+{
+"beat": 8.49637,
+"grid": 8.5,
+"dur": 0.45,
+"midi": 69,
+"vel": 62,
+"stem": "marimba",
+"voice": "v2"
+},
+{
+"beat": 8.5015,
+"grid": 8.5,
+"dur": 0.3,
+"midi": 57,
+"vel": 54,
+"stem": "guitar",
+"voice": "v1"
+},
+{
+"beat": 8.50441,
+"grid": 8.5,
+"dur": 0.25,
+"midi": 82,
+"vel": 70,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 8.50722,
+"grid": 8.512,
+"dur": 0.3,
+"midi": 60,
+"vel": 54,
+"stem": "guitar",
+"voice": "v2"
+},
+{
+"beat": 8.51762,
+"grid": 8.524,
+"dur": 0.3,
+"midi": 65,
+"vel": 54,
+"stem": "guitar",
+"voice": "v3"
+},
+{
+"beat": 8.54075,
+"grid": 8.536,
+"dur": 0.3,
+"midi": 69,
+"vel": 54,
+"stem": "guitar",
+"voice": "v4"
+},
+{
+"beat": 8.74737,
+"grid": 8.75,
+"dur": 0.25,
+"midi": 82,
+"vel": 48,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 8.99718,
+"grid": 9.0,
+"dur": 0.45,
+"midi": 72,
+"vel": 62,
+"stem": "marimba",
+"voice": "v3"
+},
+{
+"beat": 8.9994,
+"grid": 9.0,
+"dur": 0.25,
+"midi": 82,
+"vel": 70,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 9.00122,
+"grid": 9,
+"dur": 0.25,
+"midi": 39,
+"vel": 66,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 9.00669,
+"grid": 9,
+"dur": 0.475,
+"midi": 81,
+"vel": 72,
+"stem": "flute",
+"voice": "mel"
+},
+{
+"beat": 9.25639,
+"grid": 9.25,
+"dur": 0.25,
+"midi": 82,
+"vel": 48,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 9.49628,
+"grid": 9.5,
+"dur": 0.3,
+"midi": 57,
+"vel": 54,
+"stem": "guitar",
+"voice": "v1"
+},
+{
+"beat": 9.49744,
+"grid": 9.5,
+"dur": 0.475,
+"midi": 84,
+"vel": 74,
+"stem": "flute",
+"voice": "mel"
+},
+{
+"beat": 9.49807,
+"grid": 9.5,
+"dur": 0.5,
+"midi": 53,
+"vel": 70,
+"stem": "bass",
+"voice": "bass"
+},
+{
+"beat": 9.50451,
+"grid": 9.5,
+"dur": 0.25,
+"midi": 82,
+"vel": 70,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 9.50533,
+"grid": 9.5,
+"dur": 0.45,
+"midi": 69,
+"vel": 62,
+"stem": "marimba",
+"voice": "v2"
+},
+{
+"beat": 9.50836,
+"grid": 9.512,
+"dur": 0.3,
+"midi": 60,
+"vel": 54,
+"stem": "guitar",
+"voice": "v2"
+},
+{
+"beat": 9.53017,
+"grid": 9.524,
+"dur": 0.3,
+"midi": 65,
+"vel": 54,
+"stem": "guitar",
+"voice": "v3"
+},
+{
+"beat": 9.54077,
+"grid": 9.536,
+"dur": 0.3,
+"midi": 69,
+"vel": 54,
+"stem": "guitar",
+"voice": "v4"
+},
+{
+"beat": 9.75609,
+"grid": 9.75,
+"dur": 0.25,
+"midi": 82,
+"vel": 48,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 9.99867,
+"grid": 10,
+"dur": 1.5,
+"midi": 41,
+"vel": 84,
+"stem": "bass",
+"voice": "bass"
+},
+{
+"beat": 9.99941,
+"grid": 10.0,
+"dur": 0.25,
+"midi": 82,
+"vel": 70,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 10.0034,
+"grid": 10.0,
+"dur": 0.45,
+"midi": 69,
+"vel": 70,
+"stem": "marimba",
+"voice": "v4"
+},
+{
+"beat": 10.00441,
+"grid": 10,
+"dur": 0.25,
+"midi": 36,
+"vel": 86,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 10.00679,
+"grid": 10,
+"dur": 1.4249999999999998,
+"midi": 86,
+"vel": 80,
+"stem": "flute",
+"voice": "mel"
+},
+{
+"beat": 10.24985,
+"grid": 10.25,
+"dur": 0.25,
+"midi": 82,
+"vel": 48,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 10.49564,
+"grid": 10.5,
+"dur": 0.45,
+"midi": 69,
+"vel": 62,
+"stem": "marimba",
+"voice": "v2"
+},
+{
+"beat": 10.4973,
+"grid": 10.5,
+"dur": 0.3,
+"midi": 57,
+"vel": 54,
+"stem": "guitar",
+"voice": "v1"
+},
+{
+"beat": 10.50294,
+"grid": 10.5,
+"dur": 0.25,
+"midi": 82,
+"vel": 70,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 10.51791,
+"grid": 10.512,
+"dur": 0.3,
+"midi": 60,
+"vel": 54,
+"stem": "guitar",
+"voice": "v2"
+},
+{
+"beat": 10.5245,
+"grid": 10.524,
+"dur": 0.3,
+"midi": 65,
+"vel": 54,
+"stem": "guitar",
+"voice": "v3"
+},
+{
+"beat": 10.53828,
+"grid": 10.536,
+"dur": 0.3,
+"midi": 69,
+"vel": 54,
+"stem": "guitar",
+"voice": "v4"
+},
+{
+"beat": 10.74973,
+"grid": 10.75,
+"dur": 0.25,
+"midi": 82,
+"vel": 48,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 10.99733,
+"grid": 11.0,
+"dur": 0.25,
+"midi": 82,
+"vel": 70,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 10.99999,
+"grid": 11,
+"dur": 0.25,
+"midi": 39,
+"vel": 66,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 11.0038,
+"grid": 11.0,
+"dur": 0.45,
+"midi": 72,
+"vel": 62,
+"stem": "marimba",
+"voice": "v3"
+},
+{
+"beat": 11.24877,
+"grid": 11.25,
+"dur": 0.25,
+"midi": 82,
+"vel": 48,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 11.49538,
+"grid": 11.5,
+"dur": 0.45,
+"midi": 69,
+"vel": 62,
+"stem": "marimba",
+"voice": "v2"
+},
+{
+"beat": 11.49548,
+"grid": 11.5,
+"dur": 0.25,
+"midi": 82,
+"vel": 70,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 11.49622,
+"grid": 11.5,
+"dur": 0.3,
+"midi": 57,
+"vel": 54,
+"stem": "guitar",
+"voice": "v1"
+},
+{
+"beat": 11.49679,
+"grid": 11.5,
+"dur": 0.5,
+"midi": 48,
+"vel": 72,
+"stem": "bass",
+"voice": "bass"
+},
+{
+"beat": 11.50072,
+"grid": 11.5,
+"dur": 0.475,
+"midi": 84,
+"vel": 70,
+"stem": "flute",
+"voice": "mel"
+},
+{
+"beat": 11.51764,
+"grid": 11.512,
+"dur": 0.3,
+"midi": 60,
+"vel": 54,
+"stem": "guitar",
+"voice": "v2"
+},
+{
+"beat": 11.52644,
+"grid": 11.524,
+"dur": 0.3,
+"midi": 65,
+"vel": 54,
+"stem": "guitar",
+"voice": "v3"
+},
+{
+"beat": 11.54197,
+"grid": 11.536,
+"dur": 0.3,
+"midi": 69,
+"vel": 54,
+"stem": "guitar",
+"voice": "v4"
+},
+{
+"beat": 11.74843,
+"grid": 11.75,
+"dur": 0.25,
+"midi": 82,
+"vel": 48,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 11.99546,
+"grid": 12.0,
+"dur": 0.45,
+"midi": 62,
+"vel": 70,
+"stem": "marimba",
+"voice": "v1"
+},
+{
+"beat": 11.99694,
+"grid": 12,
+"dur": 1.5,
+"midi": 50,
+"vel": 90,
+"stem": "bass",
+"voice": "bass"
+},
+{
+"beat": 11.997,
+"grid": 12,
+"dur": 0.95,
+"midi": 81,
+"vel": 82,
+"stem": "flute",
+"voice": "mel"
+},
+{
+"beat": 11.99793,
+"grid": 12.0,
+"dur": 0.25,
+"midi": 82,
+"vel": 70,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 12.00183,
+"grid": 12,
+"dur": 0.25,
+"midi": 36,
+"vel": 86,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 12.24474,
+"grid": 12.25,
+"dur": 0.25,
+"midi": 82,
+"vel": 48,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 12.49443,
+"grid": 12.5,
+"dur": 0.45,
+"midi": 65,
+"vel": 62,
+"stem": "marimba",
+"voice": "v2"
+},
+{
+"beat": 12.49709,
+"grid": 12.5,
+"dur": 0.25,
+"midi": 82,
+"vel": 70,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 12.50408,
+"grid": 12.5,
+"dur": 0.3,
+"midi": 57,
+"vel": 54,
+"stem": "guitar",
+"voice": "v1"
+},
+{
+"beat": 12.51175,
+"grid": 12.512,
+"dur": 0.3,
+"midi": 60,
+"vel": 54,
+"stem": "guitar",
+"voice": "v2"
+},
+{
+"beat": 12.52164,
+"grid": 12.524,
+"dur": 0.3,
+"midi": 62,
+"vel": 54,
+"stem": "guitar",
+"voice": "v3"
+},
+{
+"beat": 12.53576,
+"grid": 12.536,
+"dur": 0.3,
+"midi": 65,
+"vel": 54,
+"stem": "guitar",
+"voice": "v4"
+},
+{
+"beat": 12.75361,
+"grid": 12.75,
+"dur": 0.25,
+"midi": 82,
+"vel": 48,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 12.99707,
+"grid": 13,
+"dur": 0.475,
+"midi": 84,
+"vel": 72,
+"stem": "flute",
+"voice": "mel"
+},
+{
+"beat": 12.99746,
+"grid": 13.0,
+"dur": 0.45,
+"midi": 69,
+"vel": 62,
+"stem": "marimba",
+"voice": "v3"
+},
+{
+"beat": 13.00428,
+"grid": 13,
+"dur": 0.25,
+"midi": 39,
+"vel": 66,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 13.0047,
+"grid": 13.0,
+"dur": 0.25,
+"midi": 82,
+"vel": 70,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 13.24822,
+"grid": 13.25,
+"dur": 0.25,
+"midi": 82,
+"vel": 48,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 13.49484,
+"grid": 13.5,
+"dur": 0.475,
+"midi": 86,
+"vel": 72,
+"stem": "flute",
+"voice": "mel"
+},
+{
+"beat": 13.50132,
+"grid": 13.5,
+"dur": 0.45,
+"midi": 65,
+"vel": 62,
+"stem": "marimba",
+"voice": "v2"
+},
+{
+"beat": 13.50262,
+"grid": 13.5,
+"dur": 0.3,
+"midi": 57,
+"vel": 54,
+"stem": "guitar",
+"voice": "v1"
+},
+{
+"beat": 13.50366,
+"grid": 13.5,
+"dur": 0.25,
+"midi": 82,
+"vel": 70,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 13.50437,
+"grid": 13.5,
+"dur": 0.5,
+"midi": 62,
+"vel": 70,
+"stem": "bass",
+"voice": "bass"
+},
+{
+"beat": 13.50633,
+"grid": 13.512,
+"dur": 0.3,
+"midi": 60,
+"vel": 54,
+"stem": "guitar",
+"voice": "v2"
+},
+{
+"beat": 13.52989,
+"grid": 13.536,
+"dur": 0.3,
+"midi": 65,
+"vel": 54,
+"stem": "guitar",
+"voice": "v4"
+},
+{
+"beat": 13.53008,
+"grid": 13.524,
+"dur": 0.3,
+"midi": 62,
+"vel": 54,
+"stem": "guitar",
+"voice": "v3"
+},
+{
+"beat": 13.75352,
+"grid": 13.75,
+"dur": 0.25,
+"midi": 82,
+"vel": 48,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 13.99325,
+"grid": 14,
+"dur": 1.4249999999999998,
+"midi": 89,
+"vel": 78,
+"stem": "flute",
+"voice": "mel"
+},
+{
+"beat": 13.99364,
+"grid": 14.0,
+"dur": 0.45,
+"midi": 72,
+"vel": 70,
+"stem": "marimba",
+"voice": "v4"
+},
+{
+"beat": 13.99709,
+"grid": 14,
+"dur": 1.5,
+"midi": 50,
+"vel": 84,
+"stem": "bass",
+"voice": "bass"
+},
+{
+"beat": 13.99802,
+"grid": 14,
+"dur": 0.25,
+"midi": 36,
+"vel": 86,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 14.00249,
+"grid": 14.0,
+"dur": 0.25,
+"midi": 82,
+"vel": 70,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 14.2521,
+"grid": 14.25,
+"dur": 0.25,
+"midi": 82,
+"vel": 48,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 14.50228,
+"grid": 14.5,
+"dur": 0.45,
+"midi": 65,
+"vel": 62,
+"stem": "marimba",
+"voice": "v2"
+},
+{
+"beat": 14.5032,
+"grid": 14.5,
+"dur": 0.3,
+"midi": 57,
+"vel": 54,
+"stem": "guitar",
+"voice": "v1"
+},
+{
+"beat": 14.50332,
+"grid": 14.5,
+"dur": 0.25,
+"midi": 82,
+"vel": 70,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 14.51641,
+"grid": 14.512,
+"dur": 0.3,
+"midi": 60,
+"vel": 54,
+"stem": "guitar",
+"voice": "v2"
+},
+{
+"beat": 14.51783,
+"grid": 14.524,
+"dur": 0.3,
+"midi": 62,
+"vel": 54,
+"stem": "guitar",
+"voice": "v3"
+},
+{
+"beat": 14.53968,
+"grid": 14.536,
+"dur": 0.3,
+"midi": 65,
+"vel": 54,
+"stem": "guitar",
+"voice": "v4"
+},
+{
+"beat": 14.74825,
+"grid": 14.75,
+"dur": 0.25,
+"midi": 82,
+"vel": 48,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 14.99793,
+"grid": 15.0,
+"dur": 0.45,
+"midi": 69,
+"vel": 62,
+"stem": "marimba",
+"voice": "v3"
+},
+{
+"beat": 15.00144,
+"grid": 15,
+"dur": 0.25,
+"midi": 39,
+"vel": 66,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 15.00262,
+"grid": 15.0,
+"dur": 0.25,
+"midi": 82,
+"vel": 70,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 15.24719,
+"grid": 15.25,
+"dur": 0.25,
+"midi": 82,
+"vel": 48,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 15.49438,
+"grid": 15.5,
+"dur": 0.475,
+"midi": 84,
+"vel": 70,
+"stem": "flute",
+"voice": "mel"
+},
+{
+"beat": 15.49757,
+"grid": 15.5,
+"dur": 0.45,
+"midi": 65,
+"vel": 62,
+"stem": "marimba",
+"voice": "v2"
+},
+{
+"beat": 15.49829,
+"grid": 15.5,
+"dur": 0.3,
+"midi": 57,
+"vel": 54,
+"stem": "guitar",
+"voice": "v1"
+},
+{
+"beat": 15.49982,
+"grid": 15.5,
+"dur": 0.25,
+"midi": 82,
+"vel": 70,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 15.50246,
+"grid": 15.5,
+"dur": 0.5,
+"midi": 57,
+"vel": 72,
+"stem": "bass",
+"voice": "bass"
+},
+{
+"beat": 15.51301,
+"grid": 15.512,
+"dur": 0.3,
+"midi": 60,
+"vel": 54,
+"stem": "guitar",
+"voice": "v2"
+},
+{
+"beat": 15.51772,
+"grid": 15.524,
+"dur": 0.3,
+"midi": 62,
+"vel": 54,
+"stem": "guitar",
+"voice": "v3"
+},
+{
+"beat": 15.5302,
+"grid": 15.536,
+"dur": 0.3,
+"midi": 65,
+"vel": 54,
+"stem": "guitar",
+"voice": "v4"
+},
+{
+"beat": 15.75345,
+"grid": 15.75,
+"dur": 0.25,
+"midi": 82,
+"vel": 48,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 15.99624,
+"grid": 16,
+"dur": 0.9,
+"midi": 46,
+"vel": 86,
+"stem": "bass",
+"voice": "bass"
+},
+{
+"beat": 16.00103,
+"grid": 16.0,
+"dur": 0.25,
+"midi": 82,
+"vel": 70,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 16.00286,
+"grid": 16,
+"dur": 0.25,
+"midi": 36,
+"vel": 86,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 16.00303,
+"grid": 16,
+"dur": 0.95,
+"midi": 82,
+"vel": 80,
+"stem": "flute",
+"voice": "mel"
+},
+{
+"beat": 16.0055,
+"grid": 16.0,
+"dur": 0.45,
+"midi": 62,
+"vel": 70,
+"stem": "marimba",
+"voice": "v1"
+},
+{
+"beat": 16.24375,
+"grid": 16.25,
+"dur": 0.25,
+"midi": 82,
+"vel": 48,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 16.49801,
+"grid": 16.5,
+"dur": 0.3,
+"midi": 53,
+"vel": 54,
+"stem": "guitar",
+"voice": "v1"
+},
+{
+"beat": 16.5006,
+"grid": 16.5,
+"dur": 0.25,
+"midi": 82,
+"vel": 70,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 16.50566,
+"grid": 16.5,
+"dur": 0.45,
+"midi": 65,
+"vel": 62,
+"stem": "marimba",
+"voice": "v2"
+},
+{
+"beat": 16.51014,
+"grid": 16.512,
+"dur": 0.3,
+"midi": 57,
+"vel": 54,
+"stem": "guitar",
+"voice": "v2"
+},
+{
+"beat": 16.52432,
+"grid": 16.524,
+"dur": 0.3,
+"midi": 62,
+"vel": 54,
+"stem": "guitar",
+"voice": "v3"
+},
+{
+"beat": 16.53953,
+"grid": 16.536,
+"dur": 0.3,
+"midi": 65,
+"vel": 54,
+"stem": "guitar",
+"voice": "v4"
+},
+{
+"beat": 16.74681,
+"grid": 16.75,
+"dur": 0.25,
+"midi": 82,
+"vel": 48,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 16.99847,
+"grid": 17,
+"dur": 0.9,
+"midi": 48,
+"vel": 86,
+"stem": "bass",
+"voice": "bass"
+},
+{
+"beat": 16.99854,
+"grid": 17,
+"dur": 0.25,
+"midi": 39,
+"vel": 66,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 17.0022,
+"grid": 17.0,
+"dur": 0.25,
+"midi": 82,
+"vel": 70,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 17.00318,
+"grid": 17.0,
+"dur": 0.45,
+"midi": 64,
+"vel": 70,
+"stem": "marimba",
+"voice": "v1"
+},
+{
+"beat": 17.00795,
+"grid": 17,
+"dur": 0.95,
+"midi": 91,
+"vel": 88,
+"stem": "flute",
+"voice": "mel"
+},
+{
+"beat": 17.24953,
+"grid": 17.25,
+"dur": 0.25,
+"midi": 82,
+"vel": 48,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 17.5038,
+"grid": 17.5,
+"dur": 0.45,
+"midi": 67,
+"vel": 62,
+"stem": "marimba",
+"voice": "v2"
+},
+{
+"beat": 17.50405,
+"grid": 17.5,
+"dur": 0.25,
+"midi": 82,
+"vel": 70,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 17.5046,
+"grid": 17.5,
+"dur": 0.3,
+"midi": 58,
+"vel": 54,
+"stem": "guitar",
+"voice": "v1"
+},
+{
+"beat": 17.50607,
+"grid": 17.512,
+"dur": 0.3,
+"midi": 60,
+"vel": 54,
+"stem": "guitar",
+"voice": "v2"
+},
+{
+"beat": 17.52971,
+"grid": 17.524,
+"dur": 0.3,
+"midi": 64,
+"vel": 54,
+"stem": "guitar",
+"voice": "v3"
+},
+{
+"beat": 17.53077,
+"grid": 17.536,
+"dur": 0.3,
+"midi": 67,
+"vel": 54,
+"stem": "guitar",
+"voice": "v4"
+},
+{
+"beat": 17.75189,
+"grid": 17.75,
+"dur": 0.25,
+"midi": 82,
+"vel": 48,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 17.99458,
+"grid": 18,
+"dur": 2.8499999999999996,
+"midi": 89,
+"vel": 84,
+"stem": "flute",
+"voice": "mel"
+},
+{
+"beat": 18.0,
+"grid": 18,
+"dur": 4,
+"midi": 41,
+"vel": 96,
+"stem": "bass",
+"voice": "bass"
+},
+{
+"beat": 18.0,
+"grid": 18.0,
+"dur": 3.9,
+"midi": 57,
+"vel": 66,
+"stem": "guitar",
+"voice": "v1"
+},
+{
+"beat": 18.0,
+"grid": 18.0,
+"dur": 1.5,
+"midi": 65,
+"vel": 70,
+"stem": "marimba",
+"voice": "v1"
+},
+{
+"beat": 18.0,
+"grid": 18.0,
+"dur": 1.2,
+"midi": 77,
+"vel": 58,
+"stem": "celesta",
+"voice": "sparkle"
+},
+{
+"beat": 18.00228,
+"grid": 18,
+"dur": 0.25,
+"midi": 36,
+"vel": 96,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 18.00315,
+"grid": 18,
+"dur": 0.25,
+"midi": 49,
+"vel": 80,
+"stem": "drums",
+"voice": "perc"
+},
+{
+"beat": 18.06,
+"grid": 18.06,
+"dur": 3.9,
+"midi": 60,
+"vel": 66,
+"stem": "guitar",
+"voice": "v2"
+},
+{
+"beat": 18.08,
+"grid": 18.08,
+"dur": 1.5,
+"midi": 69,
+"vel": 70,
+"stem": "marimba",
+"voice": "v2"
+},
+{
+"beat": 18.12,
+"grid": 18.12,
+"dur": 3.9,
+"midi": 65,
+"vel": 66,
+"stem": "guitar",
+"voice": "v3"
+},
+{
+"beat": 18.12,
+"grid": 18.12,
+"dur": 1.2,
+"midi": 81,
+"vel": 52,
+"stem": "celesta",
+"voice": "sparkle"
+},
+{
+"beat": 18.16,
+"grid": 18.16,
+"dur": 1.5,
+"midi": 72,
+"vel": 70,
+"stem": "marimba",
+"voice": "v3"
+},
+{
+"beat": 18.18,
+"grid": 18.18,
+"dur": 3.9,
+"midi": 69,
+"vel": 66,
+"stem": "guitar",
+"voice": "v4"
+},
+{
+"beat": 18.24,
+"grid": 18.24,
+"dur": 1.2,
+"midi": 84,
+"vel": 46,
+"stem": "celesta",
+"voice": "sparkle"
+},
+{
+"beat": 18.36,
+"grid": 18.36,
+"dur": 1.2,
+"midi": 89,
+"vel": 40,
+"stem": "celesta",
+"voice": "sparkle"
+}
+]
+}
