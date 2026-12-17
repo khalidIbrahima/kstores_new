@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
+import { adminQuery } from '@/lib/admin-query'
 import { formatPrice } from '@/lib/utils'
 import {
   Package, ShoppingCart, Users, TrendingUp, ArrowUpRight, ArrowDownRight,
@@ -62,9 +63,9 @@ export default function AdminDashboard() {
   useEffect(() => {
     const load = async () => {
       const [ordersRes, productsRes, customersRes] = await Promise.all([
-        supabase.from('orders').select('*').order('created_at', { ascending: false }),
+        adminQuery('orders', { order: { column: 'created_at' } }),
         supabase.from('products').select('id, name, image_url, stock, inventory, price, isActive'),
-        supabase.from('profiles').select('id', { count: 'exact', head: true }),
+        adminQuery('profiles', { select: 'id', count: 'exact', head: true }),
       ])
       setAllOrders((ordersRes.data || []) as Order[])
       setProducts((productsRes.data || []) as Product[])

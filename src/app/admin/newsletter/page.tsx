@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { supabase } from '@/lib/supabase'
+import { adminQuery } from '@/lib/admin-query'
 import { adminFetch } from '@/lib/admin-fetch'
 import {
   Mail, Search, Loader2, Trash2, Send, Users, UserMinus, UserPlus,
@@ -36,12 +36,9 @@ export default function AdminNewsletter() {
   const [sendResult, setSendResult] = useState<{ sent: number; failed: number } | null>(null)
 
   const fetchData = async () => {
-    const { data, error } = await supabase
-      .from('newsletter_subscribers')
-      .select('*')
-      .order('subscribed_at', { ascending: false })
+    const { data, error } = await adminQuery('newsletter_subscribers', { order: { column: 'subscribed_at' } })
 
-    if (error && (error.message.includes('relation') || error.message.includes('does not exist'))) {
+    if (error && (error.includes('relation') || error.includes('does not exist'))) {
       setTableExists(false)
     } else {
       setSubscribers((data || []) as Subscriber[])

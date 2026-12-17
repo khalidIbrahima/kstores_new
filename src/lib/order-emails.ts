@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server'
+import 'server-only'
 import { Resend } from 'resend'
 import { emailLayout, emailButton, emailDivider, emailInfoRow } from '@/lib/email-layout'
 import { notifyTelegramNewOrder, notifyTelegramCriticalError } from '@/lib/telegram'
@@ -15,22 +15,29 @@ function esc(s: string) {
 const fmtXOF = (n: number) =>
   new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'XOF', maximumFractionDigits: 0 }).format(Number(n) || 0)
 
-export async function POST(req: NextRequest) {
-  try {
-    const { email, firstName, phone, address, orderId, total, items } = (await req.json()) as {
-      email: string; firstName: string; phone?: string; address?: string
-      orderId: string; total: number; items: OrderItem[]
-    }
+export interface OrderConfirmationData {
+  orderId: string
+  email: string
+  firstName: string
+  phone?: string
+  address?: string
+  total: number
+  items: OrderItem[]
+}
 
-    if (!orderId) {
-      return NextResponse.json({ error: 'Donnees manquantes.' }, { status: 400 })
-    }
+/**
+ * Sends the order e-mails (admin, and customer when an e-mail was given) and the Telegram alert.
+ * Server only: called by /api/orders with the values saved in the database, never with what a browser sent.
+ */
+export async function sendOrderConfirmationEmails(data: OrderConfirmationData): Promise<void> {
+  try {
+    const { email, firstName, phone, address, orderId, total, items } = data
 
     const id8 = orderId.slice(0, 8).toUpperCase()
     const name = esc(firstName || 'Client')
     const safePhone = phone ? esc(phone) : null
     const safeAddress = address ? esc(address) : null
-    const safeEmail = esc(email)
+    const safeEmail = esc(email || '—')
     const itemCount = items.length
 
     // Notif Telegram admin — fire-and-forget, ne bloque jamais l'envoi des emails
@@ -297,10 +304,8 @@ export async function POST(req: NextRequest) {
     })
     }
 
-    return NextResponse.json({ success: true })
   } catch (error) {
     console.error('Order confirmation email error:', error)
     notifyTelegramCriticalError('order-confirmation', error).catch(() => {})
-    return NextResponse.json({ error: "Erreur lors de l'envoi." }, { status: 500 })
   }
 }

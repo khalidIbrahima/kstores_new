@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
+import { adminQuery } from '@/lib/admin-query'
 import { formatPrice } from '@/lib/utils'
 import {
   HeadphonesIcon,
@@ -45,22 +46,21 @@ export default function AdminSupport() {
   useEffect(() => {
     const fetchData = async () => {
       // Fetch pending orders
-      const { data: pendingData } = await supabase
-        .from('orders')
-        .select('*')
-        .eq('status', 'pending')
-        .order('created_at', { ascending: false })
-        .limit(10)
+      const { data: pendingData } = await adminQuery('orders', {
+        filters: [['status', 'eq', 'pending']],
+        order: { column: 'created_at' },
+        limit: 10,
+      })
 
       setPendingOrders((pendingData || []) as PendingOrder[])
 
       // Count today's orders
       const todayStart = new Date()
       todayStart.setHours(0, 0, 0, 0)
-      const { count } = await supabase
-        .from('orders')
-        .select('id', { count: 'exact', head: true })
-        .gte('created_at', todayStart.toISOString())
+      const { count } = await adminQuery('orders', {
+        select: 'id', count: 'exact', head: true,
+        filters: [['created_at', 'gte', todayStart.toISOString()]],
+      })
 
       setOrdersToday(count || 0)
 

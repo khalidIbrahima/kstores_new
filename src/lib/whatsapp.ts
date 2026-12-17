@@ -1,7 +1,13 @@
-const TWILIO_SID = process.env.NEXT_PUBLIC_TWILIO_ACCOUNT_SID || ''
-const TWILIO_TOKEN = process.env.NEXT_PUBLIC_TWILIO_AUTH_TOKEN || ''
-const TWILIO_WHATSAPP_FROM = process.env.NEXT_PUBLIC_TWILIO_WHATSAPP_NUMBER || 'whatsapp:+14155238886'
-const ADMIN_WHATSAPP = process.env.NEXT_PUBLIC_ADMIN_WHATSAPP_NUMBER || '+221761800649'
+import 'server-only'
+
+// Server only. The Twilio token must never reach the browser: read the server-side
+// variables first; the old NEXT_PUBLIC_* names are only a fallback during the switch.
+const TWILIO_SID = process.env.TWILIO_ACCOUNT_SID || process.env.NEXT_PUBLIC_TWILIO_ACCOUNT_SID || ''
+const TWILIO_TOKEN = process.env.TWILIO_AUTH_TOKEN || process.env.NEXT_PUBLIC_TWILIO_AUTH_TOKEN || ''
+const TWILIO_WHATSAPP_FROM =
+  process.env.TWILIO_WHATSAPP_NUMBER || process.env.NEXT_PUBLIC_TWILIO_WHATSAPP_NUMBER || 'whatsapp:+14155238886'
+const ADMIN_WHATSAPP =
+  process.env.ADMIN_WHATSAPP_NUMBER || process.env.NEXT_PUBLIC_ADMIN_WHATSAPP_NUMBER || '+221761800649'
 
 const formatXOF = (amount: number): string =>
   new Intl.NumberFormat('fr-FR', {
@@ -12,6 +18,7 @@ const formatXOF = (amount: number): string =>
   }).format(amount)
 
 export async function sendWhatsAppMessage(to: string, message: string): Promise<{ success: boolean; error?: string }> {
+  if (!TWILIO_SID || !TWILIO_TOKEN) return { success: false, error: 'Twilio is not configured' }
   try {
     const url = `https://api.twilio.com/2010-04-01/Accounts/${TWILIO_SID}/Messages.json`
 
@@ -26,7 +33,7 @@ export async function sendWhatsAppMessage(to: string, message: string): Promise<
     const response = await fetch(url, {
       method: 'POST',
       headers: {
-        Authorization: 'Basic ' + btoa(`${TWILIO_SID}:${TWILIO_TOKEN}`),
+        Authorization: 'Basic ' + Buffer.from(`${TWILIO_SID}:${TWILIO_TOKEN}`).toString('base64'),
         'Content-Type': 'application/x-www-form-urlencoded',
       },
       body: body.toString(),
@@ -86,7 +93,7 @@ export async function sendOrderWhatsAppToCustomer(
     `Nous vous tiendrons informé(e) de l'avancement de votre commande.`,
     ``,
     `📦 Suivre ma commande:`,
-    `👉 https://kapitalstores.com/orders`,
+    `👉 https://kapitalstores.com/orders/track/${order.id}`,
     ``,
     `Merci pour votre confiance ! 🙏`,
     `— Kapital Stores`,
@@ -141,7 +148,7 @@ export async function sendStatusWhatsAppToCustomer(
     ``,
     config.detail,
     ``,
-    `👉 https://kapitalstores.com/orders`,
+    `👉 https://kapitalstores.com/orders/track/${orderId}`,
     ``,
     `— Kapital Stores`,
   ].join('\n')

@@ -14,7 +14,6 @@ import {
   MapPin,
   ShoppingBag,
 } from 'lucide-react'
-import { supabase } from '@/lib/supabase'
 import { formatPrice } from '@/lib/utils'
 
 interface OrderItem {
@@ -61,26 +60,18 @@ export default function OrderConfirmationPage() {
     if (!orderId) return
 
     const fetchOrder = async () => {
-      const { data: orderData } = await supabase
-        .from('orders')
-        .select('*')
-        .eq('id', orderId)
-        .single()
-
-      if (!orderData) {
+      try {
+        const res = await fetch(`/api/orders/${encodeURIComponent(String(orderId))}`, { cache: 'no-store' })
+        if (!res.ok) {
+          setNotFound(true)
+        } else {
+          const { order: data } = (await res.json()) as { order: Order & { items: OrderItem[] } }
+          setOrder(data)
+          setItems(data.items || [])
+        }
+      } catch {
         setNotFound(true)
-        setLoading(false)
-        return
       }
-
-      setOrder(orderData as Order)
-
-      const { data: orderItems } = await supabase
-        .from('order_items')
-        .select('*, products(name, image_url)')
-        .eq('order_id', orderId)
-
-      setItems((orderItems || []) as OrderItem[])
       setLoading(false)
     }
 

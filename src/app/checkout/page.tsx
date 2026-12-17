@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useCallback } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -8,9 +8,9 @@ import { MapPin, Lock, Package, User, Phone, Mail, Home, Loader2, Navigation } f
 import { useCart } from '@/context/CartContext'
 import { useAuth } from '@/context/AuthContext'
 import { formatPrice } from '@/lib/utils'
-import { supabase } from '@/lib/supabase'
 import { useStoreSettings } from '@/hooks/useStoreSettings'
-import { notifyOrderCreated } from '@/lib/notifications'
+import { authFetch } from '@/lib/admin-fetch'
+import Turnstile from '@/components/Turnstile'
 
 interface GeoLocation {
   lat: number
@@ -19,14 +19,21 @@ interface GeoLocation {
 
 export default function CheckoutPage() {
   const router = useRouter()
-  const { items, subtotal, clearCart } = useCart()
+  const { items, subtotal, clearCart, removeFromCart } = useCart()
   const { settings } = useStoreSettings()
-  const { isAuthenticated, displayName, displayEmail, profile } = useAuth()
+  const { isAuthenticated, displayName, displayEmail } = useAuth()
   const [loading, setLoading] = useState(false)
   const [placedOrderId, setPlacedOrderId] = useState<string | null>(null)
   const [location, setLocation] = useState<GeoLocation | null>(null)
   const [locatingGPS, setLocatingGPS] = useState(false)
   const [locationError, setLocationError] = useState('')
+  const [submitError, setSubmitError] = useState('')
+  const [turnstileToken, setTurnstileToken] = useState('')
+  // A Turnstile token works once: remount the widget to get a new one after a failed attempt.
+  const [turnstileKey, setTurnstileKey] = useState(0)
+  const handleTurnstile = useCallback((token: string) => setTurnstileToken(token), [])
+  const handleTurnstileExpire = useCallback(() => setTurnstileToken(''), [])
+  const turnstileOn = !!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
 
   const [form, setForm] = useState({
     name: '',
@@ -35,15 +42,19 @@ export default function CheckoutPage() {
     address: '',
   })
 
-  // Pre-fill form with session data
-  useEffect(() => {
-    if (!isAuthenticated) return
-    setForm(prev => ({
-      ...prev,
-      name: prev.name || displayName,
-      email: prev.email || displayEmail,
-    }))
-  }, [isAuthenticated, displayName, displayEmail])
+  // Pre-fill form with session data (adjusted during render when the session changes)
+  const sessionKey = isAuthenticated ? `${displayName}|${displayEmail}` : ''
+  const [prefilledFor, setPrefilledFor] = useState('')
+  if (sessionKey !== prefilledFor) {
+    setPrefilledFor(sessionKey)
+    if (isAuthenticated) {
+      setForm(prev => ({
+        ...prev,
+        name: prev.name || displayName,
+        email: prev.email || displayEmail,
+      }))
+    }
+  }
 
   const total = subtotal
 
@@ -75,81 +86,67 @@ export default function CheckoutPage() {
     )
   }, [])
 
-  const canSubmit = form.name.trim() && form.phone.trim() && form.address.trim()
+  const canSubmit = form.name.trim() && form.phone.trim() && form.address.trim() && (!turnstileOn || turnstileToken)
 
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!canSubmit) return
     setLoading(true)
+    setSubmitError('')
     try {
-      const { data: order, error } = await supabase
-        .from('orders')
-        .insert({
-          status: 'pending',
-          total,
-          user_id: profile?.id || null,
-          shipping_address: {
-            name: form.name,
-            email: form.email,
-            phone: form.phone,
-            address: form.address,
-          },
-          ...(location ? { userGeolocation: { latitude: location.lat, longitude: location.lng } } : {}),
-        })
-        .select()
-        .single()
-
-      if (error) throw error
-
-      if (order) {
-        const orderItems = items.map(item => ({
-          order_id: order.id,
-          product_id: item.product.id,
-          quantity: item.quantity,
-          price: item.product.price,
-        }))
-
-        await supabase.from('order_items').insert(orderItems)
-
-        // Send all notifications (email + WhatsApp, non-blocking)
-        notifyOrderCreated({
-          id: order.id,
-          email: form.email,
-          firstName: form.name,
+      // Only who orders and which products: the server sets every price from the catalogue.
+      const res = await authFetch('/api/orders', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: form.name,
           phone: form.phone,
+          email: form.email,
           address: form.address,
-          total,
-          items: items.map(item => ({
-            name: item.product.name,
-            quantity: item.quantity,
-            price: item.product.price,
-          })),
-        })
+          geo: location ? { latitude: location.lat, longitude: location.lng } : null,
+          items: items.map(item => ({ product_id: item.product.id, quantity: item.quantity })),
+          turnstileToken,
+        }),
+      })
+      const data = (await res.json().catch(() => ({}))) as { id?: string; error?: string; unavailable?: string[] }
 
-        // If Wave payment, redirect
-        if (settings?.payment_methods?.wave) {
-          try {
-            const waveRes = await fetch('/api/wave', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ orderId: order.id }),
-            })
-            const waveData = await waveRes.json()
-            if (waveData.checkout_url) {
-              window.location.href = waveData.checkout_url
-              return
-            }
-          } catch (err) {
-            console.error('Wave checkout error:', err)
+      if (!res.ok || !data.id) {
+        if (data.unavailable?.length) data.unavailable.forEach(id => removeFromCart(id))
+        setSubmitError(
+          data.unavailable?.length
+            ? "Un article de votre panier n'est plus disponible : nous l'avons retiré. Vérifiez le total puis confirmez à nouveau."
+            : data.error || 'Erreur lors de la commande. Veuillez réessayer.'
+        )
+        setTurnstileToken('')
+        setTurnstileKey(k => k + 1)
+        setLoading(false)
+        return
+      }
+
+      // Wave: the amount is read from the saved order, never from the browser.
+      if (settings?.payment_methods?.wave) {
+        try {
+          const waveRes = await fetch('/api/wave', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ orderId: data.id }),
+          })
+          const waveData = await waveRes.json()
+          if (waveData.checkout_url) {
+            window.location.href = waveData.checkout_url
+            return
           }
+        } catch (err) {
+          console.error('Wave checkout error:', err)
         }
       }
 
       clearCart()
-      setPlacedOrderId(order?.id || null)
+      setPlacedOrderId(data.id)
     } catch (err) {
       console.error('Order error:', err)
-      alert('Erreur lors de la commande. Veuillez reessayer.')
+      setSubmitError('Connexion impossible. Vérifiez votre réseau puis réessayez.')
+      setTurnstileToken('')
+      setTurnstileKey(k => k + 1)
     }
     setLoading(false)
   }
@@ -416,6 +413,11 @@ export default function CheckoutPage() {
                 </div>
               </div>
 
+              <Turnstile key={turnstileKey} onVerify={handleTurnstile} onExpire={handleTurnstileExpire} />
+              {submitError && (
+                <p role="alert" className="mt-3 text-sm text-red-400">{submitError}</p>
+              )}
+
               <button
                 type="submit"
                 disabled={loading || !canSubmit}
@@ -428,7 +430,11 @@ export default function CheckoutPage() {
                 )}
               </button>
               {!canSubmit && !loading && (
-                <p className="mt-2 text-center text-xs text-gray-500">Renseignez votre nom, votre téléphone et votre adresse.</p>
+                <p className="mt-2 text-center text-xs text-gray-500">
+                  {form.name.trim() && form.phone.trim() && form.address.trim()
+                    ? 'Patientez un instant : vérification anti-robot en cours.'
+                    : 'Renseignez votre nom, votre téléphone et votre adresse.'}
+                </p>
               )}
             </div>
           </div>

@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
-import { supabase } from '@/lib/supabase'
+import { adminQuery } from '@/lib/admin-query'
+import { adminFetch } from '@/lib/admin-fetch'
 import {
   Users,
   Shield,
@@ -26,10 +27,7 @@ export default function AdminUsers() {
   const [toggling, setToggling] = useState<string | null>(null)
 
   useEffect(() => {
-    supabase
-      .from('profiles')
-      .select('*')
-      .order('created_at', { ascending: false })
+    adminQuery<Profile[]>('profiles', { order: { column: 'created_at' } })
       .then(({ data }) => {
         setProfiles((data || []) as Profile[])
         setLoading(false)
@@ -39,7 +37,11 @@ export default function AdminUsers() {
   const toggleAdmin = async (profile: Profile) => {
     setToggling(profile.id)
     const newAdmin = !profile.is_admin
-    await supabase.from('profiles').update({ is_admin: newAdmin }).eq('id', profile.id)
+    const res = await adminFetch(`/api/admin/profiles/${profile.id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ is_admin: newAdmin }),
+    })
+    if (!res.ok) { setToggling(null); return }
     setProfiles(prev => prev.map(p => p.id === profile.id ? { ...p, is_admin: newAdmin } : p))
     setToggling(null)
   }

@@ -16,7 +16,7 @@ export type AdminCheck =
   | { ok: true; admin: AdminContext }
   | { ok: false; status: 401 | 403 | 500; error: string }
 
-function getAdminClient() {
+export function getAdminClient() {
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
     throw new Error('SUPABASE_SERVICE_ROLE_KEY is not configured')
   }
@@ -115,14 +115,74 @@ function emailFromSessionCookie(req: NextRequest): string | null {
   return verifySession(req.cookies.get(SESSION_COOKIE)?.value, key)?.email ?? null
 }
 
+/**
+ * E-mail of the signed-in user, from a bearer token (Supabase or Google) or from the session cookie.
+ * For a request that changes something, the cookie only counts when the request comes from our own pages.
+ */
+export async function getRequestEmail(req: NextRequest): Promise<string | null> {
+  const auth = req.headers.get('authorization')
+  let email: string | null = null
+  if (auth && auth.toLowerCase().startsWith('bearer ') && auth.slice(7).trim()) {
+    email = await emailFromBearer(auth.slice(7).trim())
+  }
+  return email || emailFromSessionCookie(req)
+}
+
+export interface RequestIdentity {
+  email: string
+  /** Google account id, when signed in with Google. */
+  googleSub: string | null
+  name: string
+  picture: string | null
+}
+
+/** Who is calling, with what the verified token or session says about them. Null for a guest. */
+export async function getRequestIdentity(req: NextRequest): Promise<RequestIdentity | null> {
+  const auth = req.headers.get('authorization')
+  const token = auth && auth.toLowerCase().startsWith('bearer ') ? auth.slice(7).trim() : ''
+  if (token) {
+    if (jwtAlg(token) === 'RS256') {
+      const g = await verifyGoogleIdToken(token)
+      if (g) return { email: g.email, googleSub: g.sub, name: g.name, picture: g.picture || null }
+    }
+    if (SUPABASE_URL && SUPABASE_ANON_KEY) {
+      const { data, error } = await createClient(SUPABASE_URL, SUPABASE_ANON_KEY).auth.getUser(token)
+      if (!error && data.user?.email) {
+        const meta = (data.user.user_metadata || {}) as { full_name?: unknown }
+        return {
+          email: data.user.email,
+          googleSub: null,
+          name: typeof meta.full_name === 'string' ? meta.full_name : '',
+          picture: null,
+        }
+      }
+    }
+  }
+  const key = sessionKey()
+  if (!key) return null
+  const method = req.method.toUpperCase()
+  if (method !== 'GET' && method !== 'HEAD' && !isSameOrigin(req)) return null
+  const s = verifySession(req.cookies.get(SESSION_COOKIE)?.value, key)
+  return s ? { email: s.email, googleSub: s.sub, name: s.name, picture: s.picture || null } : null
+}
+
+/** profiles.id of the signed-in user, or null for a guest. */
+export async function getRequestProfileId(req: NextRequest): Promise<string | null> {
+  const who = await getRequestIdentity(req)
+  if (!who) return null
+  const supabase = getAdminClient()
+  if (who.googleSub) {
+    const { data } = await supabase.from('profiles').select('id').eq('google_id', who.googleSub).maybeSingle()
+    if (data?.id) return data.id as string
+  }
+  const { data } = await supabase.from('profiles').select('id').eq('email', who.email).limit(1).maybeSingle()
+  return (data?.id as string | undefined) ?? null
+}
+
 export async function requireAdmin(req: NextRequest): Promise<AdminCheck> {
   try {
     const auth = req.headers.get('authorization')
-    let email: string | null = null
-    if (auth && auth.toLowerCase().startsWith('bearer ') && auth.slice(7).trim()) {
-      email = await emailFromBearer(auth.slice(7).trim())
-    }
-    if (!email) email = emailFromSessionCookie(req)
+    const email = await getRequestEmail(req)
     if (!email) {
       return { ok: false, status: 401, error: auth ? 'Invalid or expired token' : 'Not signed in' }
     }

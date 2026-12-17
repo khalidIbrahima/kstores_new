@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { supabase } from '@/lib/supabase'
+import { adminQuery } from '@/lib/admin-query'
 import { adminFetch } from '@/lib/admin-fetch'
 import {
   ShoppingCart, Plus, Trash2, Edit3, Save, X, Loader2, Search, ChevronRight,
@@ -83,14 +83,11 @@ export default function AdminSupplierOrders() {
     let active = true
 
     const load = async () => {
-      const { data, error } = await supabase
-        .from('supplier_orders')
-        .select('*')
-        .order('order_date', { ascending: false })
+      const { data, error } = await adminQuery('supplier_orders', { order: { column: 'order_date' } })
 
       if (!active) return
 
-      if (error && (error.message.includes('relation') || error.message.includes('does not exist'))) {
+      if (error && (error.includes('relation') || error.includes('does not exist'))) {
         setTableExists(false)
       } else {
         setOrders((data || []) as SupplierOrder[])
@@ -174,7 +171,7 @@ export default function AdminSupplierOrders() {
     setExpandedOrder(orderId)
     if (!orderItems[orderId]) {
       setLoadingItems(orderId)
-      const { data } = await supabase.from('supplier_order_items').select('*').eq('supplier_order_id', orderId)
+      const { data } = await adminQuery('supplier_order_items', { filters: [['supplier_order_id', 'eq', orderId]] })
       setOrderItems(prev => ({ ...prev, [orderId]: (data || []) as SupplierOrderItem[] }))
       setLoadingItems(null)
     }

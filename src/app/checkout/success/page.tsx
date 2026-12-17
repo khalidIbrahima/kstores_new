@@ -4,7 +4,6 @@ import { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { CheckCircle2, Package, ShoppingBag, Loader2 } from 'lucide-react'
-import { supabase } from '@/lib/supabase'
 import { formatPrice } from '@/lib/utils'
 
 interface OrderSummary {
@@ -24,13 +23,13 @@ function SuccessContent() {
     if (!orderId) return
 
     const fetchOrder = async () => {
-      const { data } = await supabase
-        .from('orders')
-        .select('id, total, status, created_at')
-        .eq('id', orderId)
-        .single()
-
-      if (data) setOrder(data as OrderSummary)
+      try {
+        const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, { cache: 'no-store' })
+        if (res.ok) {
+          const { order: data } = (await res.json()) as { order: OrderSummary }
+          setOrder(data)
+        }
+      } catch { /* the page still shows the generic thank-you */ }
       setLoading(false)
     }
 

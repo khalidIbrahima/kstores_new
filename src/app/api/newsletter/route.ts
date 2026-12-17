@@ -14,16 +14,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Verification anti-bot echouee.' }, { status: 403 })
     }
 
-    if (!email) {
+    if (typeof email !== 'string' || email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       return NextResponse.json({ error: 'Email requis.' }, { status: 400 })
     }
 
     // Save subscriber to database (upsert to handle duplicates)
-    const { createClient } = await import('@supabase/supabase-js')
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-    )
+    // Service key: the subscriber list is closed to the public key (lot 0).
+    const { getSupabaseAdmin } = await import('@/lib/api/admin-route')
+    const supabase = getSupabaseAdmin()
     const { error: dbError } = await supabase.from('newsletter_subscribers').upsert(
       { email, status: 'active', source: 'website', subscribed_at: new Date().toISOString() },
       { onConflict: 'email' }

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
-import { supabase } from '@/lib/supabase'
+import { adminQuery } from '@/lib/admin-query'
 import { adminFetch } from '@/lib/admin-fetch'
 import { Search, Users, Shield } from 'lucide-react'
 import Pagination from '@/components/Pagination'
@@ -26,10 +26,7 @@ export default function AdminCustomers() {
   const [currentPage, setCurrentPage] = useState(1)
 
   useEffect(() => {
-    supabase
-      .from('profiles')
-      .select('*')
-      .order('created_at', { ascending: false })
+    adminQuery<Profile[]>('profiles', { order: { column: 'created_at' } })
       .then(({ data }) => {
         setProfiles((data || []) as Profile[])
         setLoading(false)

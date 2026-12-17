@@ -3,7 +3,6 @@
 import { useState, useEffect, use } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { supabase } from '@/lib/supabase'
 import { formatPrice } from '@/lib/utils'
 import {
   ArrowLeft, Loader2, Package, Clock, CheckCircle2, Truck, XCircle,
@@ -63,12 +62,14 @@ export default function TrackOrderDetail({ params }: { params: Promise<{ id: str
 
   useEffect(() => {
     const fetch = async () => {
-      const [orderRes, itemsRes] = await Promise.all([
-        supabase.from('orders').select('*').eq('id', id).single(),
-        supabase.from('order_items').select('*, products(name, image_url)').eq('order_id', id),
-      ])
-      if (orderRes.data) setOrder(orderRes.data as Order)
-      if (itemsRes.data) setItems(itemsRes.data as OrderItem[])
+      try {
+        const res = await window.fetch(`/api/orders/${encodeURIComponent(id)}`, { cache: 'no-store' })
+        if (res.ok) {
+          const { order: data } = (await res.json()) as { order: Order & { items: OrderItem[] } }
+          setOrder(data)
+          setItems(data.items || [])
+        }
+      } catch { /* shown as "Commande introuvable" */ }
       setLoading(false)
     }
     fetch()

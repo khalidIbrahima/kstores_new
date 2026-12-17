@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { supabase } from '@/lib/supabase'
+import { adminQuery } from '@/lib/admin-query'
 import { adminFetch } from '@/lib/admin-fetch'
 import {
   Package, Plus, Trash2, Edit3, Save, X, Loader2, ExternalLink, Search, Image as ImageIcon,
@@ -40,14 +40,11 @@ export default function AdminSuppliers() {
     let active = true
 
     const load = async () => {
-      const { data, error } = await supabase
-        .from('supplier_product')
-        .select('*')
-        .order('created_at', { ascending: false })
+      const { data, error } = await adminQuery('supplier_product', { order: { column: 'created_at' } })
 
       if (!active) return
 
-      if (error && (error.message.includes('relation') || error.message.includes('does not exist'))) {
+      if (error && (error.includes('relation') || error.includes('does not exist'))) {
         setTableExists(false)
       } else {
         setItems((data || []) as SupplierProduct[])

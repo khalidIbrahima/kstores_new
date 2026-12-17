@@ -2,7 +2,7 @@
 
 import { useState, useEffect, use } from 'react'
 import Link from 'next/link'
-import { supabase } from '@/lib/supabase'
+import { adminQuery } from '@/lib/admin-query'
 import { adminFetch } from '@/lib/admin-fetch'
 import { formatPrice } from '@/lib/utils'
 import {
@@ -113,7 +113,7 @@ export default function SupplierOrderDetail({ params }: { params: Promise<{ id: 
   useEffect(() => {
     const fetchData = async () => {
       // Fetch order first
-      const orderRes = await supabase.from('supplier_orders').select('*').eq('id', id).single()
+      const orderRes = await adminQuery('supplier_orders', { filters: [['id', 'eq', id]], single: true })
       if (orderRes.data) {
         setOrder(orderRes.data as SupplierOrder)
         setNotes(orderRes.data.notes || '')
@@ -121,9 +121,9 @@ export default function SupplierOrderDetail({ params }: { params: Promise<{ id: 
 
       // Fetch items, deliveries, agencies in parallel — log errors
       const [itemsRes, deliveriesRes, agenciesRes] = await Promise.all([
-        supabase.from('supplier_order_items').select('*').eq('supplier_order_id', id).order('created_at'),
-        supabase.from('deliveries').select('*, shipping_agencies(id, name, phone, air_price_per_kg, sea_price_per_cbm, express_cost_per_kg)').eq('supplier_order_id', id).order('created_at', { ascending: false }),
-        supabase.from('shipping_agencies').select('*').order('name'),
+        adminQuery('supplier_order_items', { filters: [['supplier_order_id', 'eq', id]], order: { column: 'created_at', ascending: true } }),
+        adminQuery('deliveries', { select: '*, shipping_agencies(id, name, phone, air_price_per_kg, sea_price_per_cbm, express_cost_per_kg)', filters: [['supplier_order_id', 'eq', id]], order: { column: 'created_at' } }),
+        adminQuery('shipping_agencies', { order: { column: 'name', ascending: true } }),
       ])
 
       if (itemsRes.error) console.error('Items fetch error:', itemsRes.error)
@@ -138,7 +138,7 @@ export default function SupplierOrderDetail({ params }: { params: Promise<{ id: 
   }, [id])
 
   const refreshItems = async () => {
-    const { data, error } = await supabase.from('supplier_order_items').select('*').eq('supplier_order_id', id).order('created_at')
+    const { data, error } = await adminQuery('supplier_order_items', { filters: [['supplier_order_id', 'eq', id]], order: { column: 'created_at', ascending: true } })
     if (error) console.error('Refresh items error:', error)
     setItems((data || []) as SupplierOrderItem[])
   }

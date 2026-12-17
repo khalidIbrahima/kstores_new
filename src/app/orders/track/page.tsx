@@ -2,10 +2,9 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { supabase } from '@/lib/supabase'
 import { formatPrice } from '@/lib/utils'
 import {
-  Search, Package, Clock, CheckCircle2, Truck, XCircle, Loader2, Mail, Phone, Hash, ChevronRight,
+  Search, Package, Clock, CheckCircle2, Truck, XCircle, Loader2, Phone, Hash, ChevronRight,
 } from 'lucide-react'
 
 interface Order {
@@ -32,58 +31,41 @@ const STATUS_CONFIG: Record<string, { label: string; color: string; icon: React.
   cancelled: { label: 'Annulee', color: 'text-red-400 bg-red-400/10', icon: XCircle },
 }
 
-type Method = 'order' | 'phone' | 'email'
-
 export default function TrackOrderPage() {
-  const [method, setMethod] = useState<Method>('order')
-  const [query, setQuery] = useState('')
+  const [ref, setRef] = useState('')
+  const [contact, setContact] = useState('')
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(false)
   const [searched, setSearched] = useState(false)
+  const [error, setError] = useState('')
 
+  // Both are needed: the order number and the phone or e-mail given when ordering.
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!query.trim()) return
+    if (!ref.trim() || !contact.trim()) return
     setLoading(true)
-    setSearched(true)
-
-    let data: Order[] = []
-
-    if (method === 'order') {
-      // Search by order ID — try exact match first, then partial via text cast
-      const q = query.trim().replace('#', '').toLowerCase()
-      // Try exact UUID match
-      const { data: exact } = await supabase.from('orders').select('*').eq('id', q).limit(1)
-      if (exact && exact.length > 0) {
-        data = exact as Order[]
+    setError('')
+    try {
+      const res = await fetch('/api/orders/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ref: ref.trim(), contact: contact.trim() }),
+      })
+      const data = (await res.json().catch(() => ({}))) as { orders?: Order[]; error?: string }
+      if (!res.ok) {
+        setError(data.error || 'Recherche impossible pour le moment.')
+        setOrders([])
       } else {
-        // Partial match: fetch recent orders and filter client-side
-        const { data: recent } = await supabase.from('orders').select('*').order('created_at', { ascending: false }).limit(200)
-        data = ((recent || []) as Order[]).filter(o => o.id.toLowerCase().startsWith(q))
+        setOrders(data.orders || [])
+        setSearched(true)
       }
-    } else if (method === 'phone') {
-      const { data: res } = await supabase.from('orders').select('*')
-        .filter('shipping_address->>phone', 'eq', query.trim())
-        .order('created_at', { ascending: false })
-      data = (res || []) as Order[]
-    } else {
-      const { data: res } = await supabase.from('orders').select('*')
-        .filter('shipping_address->>email', 'eq', query.trim())
-        .order('created_at', { ascending: false })
-      data = (res || []) as Order[]
+    } catch {
+      setError('Connexion impossible. Vérifiez votre réseau puis réessayez.')
     }
-
-    setOrders(data)
     setLoading(false)
   }
 
-  const methods: { key: Method; label: string; icon: React.ElementType; placeholder: string }[] = [
-    { key: 'order', label: 'N° commande', icon: Hash, placeholder: 'Ex: 72E417E2' },
-    { key: 'phone', label: 'Telephone', icon: Phone, placeholder: '+221 XX XXX XX XX' },
-    { key: 'email', label: 'Email', icon: Mail, placeholder: 'votre@email.com' },
-  ]
-
-  const activeMethod = methods.find(m => m.key === method)!
+  const inputClass = 'w-full bg-gray-800 border border-gray-700 rounded-lg pl-10 pr-4 py-3 text-white outline-none focus:border-green-500 text-base sm:text-sm'
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -95,48 +77,58 @@ export default function TrackOrderPage() {
           Suivre <span className="text-green-400">ma commande</span>
         </h1>
         <p className="text-gray-500 mt-2 text-sm">
-          Entrez votre numero de commande, email ou telephone
+          Entrez votre numéro de commande et le téléphone ou l’e-mail utilisé pour commander
         </p>
       </div>
 
       {/* Search */}
-      <div className="bg-[#111827] border border-gray-800 rounded-xl p-4 sm:p-6 mb-6">
-        <div className="flex items-center gap-1.5 mb-4 flex-wrap">
-          {methods.map(m => (
-            <button
-              key={m.key}
-              onClick={() => { setMethod(m.key); setQuery(''); setSearched(false) }}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors ${
-                method === m.key ? 'bg-green-500 text-black' : 'bg-gray-800 text-gray-400 hover:text-white'
-              }`}
-            >
-              <m.icon className="w-3.5 h-3.5" /> {m.label}
-            </button>
-          ))}
-        </div>
-
-        <form onSubmit={handleSearch} className="flex gap-2 sm:gap-3">
-          <div className="relative flex-1">
-            <activeMethod.icon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-600" />
-            <input
-              type={method === 'email' ? 'email' : 'text'}
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-              placeholder={activeMethod.placeholder}
-              required
-              className="w-full bg-gray-800 border border-gray-700 rounded-lg pl-10 pr-4 py-3 text-white outline-none focus:border-green-500 text-sm"
-            />
+      <form onSubmit={handleSearch} className="bg-[#111827] border border-gray-800 rounded-xl p-4 sm:p-6 mb-6 space-y-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label htmlFor="track-ref" className="block text-xs text-gray-400 mb-1">N° de commande</label>
+            <div className="relative">
+              <Hash className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-600" />
+              <input
+                id="track-ref"
+                type="text"
+                value={ref}
+                onChange={e => { setRef(e.target.value); setSearched(false) }}
+                placeholder="Ex : 72E417E2"
+                autoCapitalize="characters"
+                autoComplete="off"
+                spellCheck={false}
+                required
+                className={`${inputClass} font-mono uppercase placeholder:normal-case placeholder:font-sans`}
+              />
+            </div>
           </div>
-          <button
-            type="submit"
-            disabled={loading}
-            className="bg-green-500 hover:bg-green-600 text-black font-bold px-4 sm:px-6 py-3 rounded-lg flex items-center gap-2 transition-colors disabled:opacity-50"
-          >
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-            <span className="hidden sm:inline">Rechercher</span>
-          </button>
-        </form>
-      </div>
+          <div>
+            <label htmlFor="track-contact" className="block text-xs text-gray-400 mb-1">Téléphone ou e-mail</label>
+            <div className="relative">
+              <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-600" />
+              <input
+                id="track-contact"
+                type="text"
+                value={contact}
+                onChange={e => { setContact(e.target.value); setSearched(false) }}
+                placeholder="+221 XX XXX XX XX"
+                autoComplete="tel"
+                required
+                className={inputClass}
+              />
+            </div>
+          </div>
+        </div>
+        <button
+          type="submit"
+          disabled={loading || !ref.trim() || !contact.trim()}
+          className="w-full bg-green-500 hover:bg-green-600 text-black font-bold px-6 py-3 rounded-lg flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+        >
+          {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+          Rechercher
+        </button>
+        {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
+      </form>
 
       {/* Results */}
       {searched && !loading && (
@@ -145,7 +137,7 @@ export default function TrackOrderPage() {
             <div className="bg-[#111827] border border-gray-800 rounded-xl p-8 text-center">
               <Package className="w-12 h-12 text-gray-600 mx-auto mb-3" />
               <p className="text-white font-bold mb-1">Aucune commande trouvee</p>
-              <p className="text-gray-500 text-sm">Verifiez votre {method === 'order' ? 'numero de commande' : method === 'email' ? 'adresse email' : 'numero de telephone'}</p>
+              <p className="text-gray-500 text-sm">Vérifiez le numéro de commande et le téléphone ou l’e-mail utilisé pour commander.</p>
             </div>
           ) : (
             <div className="space-y-3">

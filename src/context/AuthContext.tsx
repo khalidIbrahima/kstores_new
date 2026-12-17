@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react'
 import { supabase } from '@/lib/supabase'
+import { authFetch } from '@/lib/admin-fetch'
 import type { User as SupabaseUser } from '@supabase/supabase-js'
 
 interface GoogleUser {
@@ -98,57 +99,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  // Upsert profile for Google users
-  const upsertGoogleProfile = useCallback(async (gUser: GoogleUser) => {
+  // Profiles are created and read by the server (/api/me/profile): the identity comes from the
+  // verified Google token, the session cookie or the Supabase token, never from the browser.
+  const loadServerProfile = useCallback(async (fullName?: string) => {
     try {
-      const { data: existing } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('google_id', gUser.sub)
-        .single()
-
-      if (existing) {
-        await supabase
-          .from('profiles')
-          .update({ full_name: gUser.name, avatar_url: gUser.picture, email: gUser.email })
-          .eq('google_id', gUser.sub)
-        setProfile(existing as Profile)
-      } else {
-        const { data: newProfile } = await supabase
-          .from('profiles')
-          .insert({ full_name: gUser.name, avatar_url: gUser.picture, email: gUser.email, google_id: gUser.sub })
-          .select()
-          .single()
-        if (newProfile) setProfile(newProfile as Profile)
-      }
+      const res = await authFetch('/api/me/profile', {
+        method: 'POST',
+        body: JSON.stringify(fullName ? { fullName } : {}),
+      })
+      if (!res.ok) return
+      const { profile: p } = (await res.json()) as { profile: Profile | null }
+      if (p) setProfile(p)
     } catch { /* ignore network errors during profile load */ }
   }, [])
 
-  // Upsert profile for Supabase email users
-  const upsertEmailProfile = useCallback(async (user: SupabaseUser, fullName?: string) => {
-    try {
-      const { data: existing } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('email', user.email)
-        .single()
-
-      if (existing) {
-        setProfile(existing as Profile)
-      } else {
-        const { data: newProfile } = await supabase
-          .from('profiles')
-          .insert({
-            full_name: fullName || user.email?.split('@')[0] || 'Utilisateur',
-            email: user.email,
-            avatar_url: null,
-          })
-          .select()
-          .single()
-        if (newProfile) setProfile(newProfile as Profile)
-      }
-    } catch { /* ignore network errors during profile load */ }
-  }, [])
+  const upsertGoogleProfile = useCallback(() => loadServerProfile(), [loadServerProfile])
+  const upsertEmailProfile = useCallback((fullName?: string) => loadServerProfile(fullName), [loadServerProfile])
 
   // Google credential response handler (used during active login, not initial load)
   const handleCredentialResponse = useCallback(async (response: { credential: string }) => {
@@ -159,7 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setGoogleUser(gUser)
     localStorage.setItem('ks-google-user', JSON.stringify(gUser))
     localStorage.setItem('ks-google-credential', response.credential)
-    await Promise.all([startServerSession(response.credential), upsertGoogleProfile(gUser)])
+    await Promise.all([startServerSession(response.credential), upsertGoogleProfile()])
   }, [upsertGoogleProfile])
 
   // === SINGLE INITIAL LOAD ===
@@ -192,7 +158,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
           if (!gUser) { purgeGoogleSession(); return }
           setGoogleUser(gUser)
-          await upsertGoogleProfile(gUser)
+          await upsertGoogleProfile()
         }
         pendingProfileLoads.current++
         promises.push(restore().finally(() => { pendingProfileLoads.current-- }))
@@ -204,7 +170,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setSupabaseUser(session.user)
         pendingProfileLoads.current++
         promises.push(
-          upsertEmailProfile(session.user).finally(() => { pendingProfileLoads.current-- })
+          upsertEmailProfile().finally(() => { pendingProfileLoads.current-- })
         )
       }
 
@@ -223,7 +189,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       async (event, session) => {
         if (session?.user) {
           setSupabaseUser(session.user)
-          await upsertEmailProfile(session.user)
+          await upsertEmailProfile()
         } else if (event === 'SIGNED_OUT') {
           setSupabaseUser(null)
           setProfile(null)
@@ -284,7 +250,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (error.message.includes('already registered')) return { error: 'Cet email est déjà utilisé' }
       return { error: error.message }
     }
-    if (data.user) await upsertEmailProfile(data.user, fullName)
+    if (data.user) await upsertEmailProfile(fullName)
     return { error: null }
   }
 

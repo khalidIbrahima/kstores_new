@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { Resend } from 'resend'
 import { emailLayout, emailButton, emailDivider, emailBadge } from '@/lib/email-layout'
+import { requireAdmin, adminGuardResponse } from '@/lib/admin-auth'
+import { getSupabaseAdmin } from '@/lib/api/admin-route'
+import { sendStatusWhatsAppToCustomer } from '@/lib/whatsapp'
 
 const resend = new Resend(process.env.RESEND_API_KEY)
 
@@ -25,13 +28,40 @@ const STATUS: Record<string, { label: string; icon: string; msg: string; color: 
 
 function esc(s: string) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }
 
+/**
+ * Tells the customer that the status of an order changed (e-mail, and WhatsApp when a phone is known).
+ * Admins only. The recipient is read from the order in the database, never from the request.
+ */
 export async function POST(req: NextRequest) {
+  const auth = await requireAdmin(req)
+  if (!auth.ok) return adminGuardResponse(auth)
   try {
-    const { email, firstName, orderId, status } = await req.json()
-    if (!email || !orderId || !status) return NextResponse.json({ error: 'Donnees manquantes.' }, { status: 400 })
+    const body = (await req.json().catch(() => null)) as { orderId?: unknown; status?: unknown } | null
+    const orderId = body?.orderId
+    const status = body?.status
+    if (typeof orderId !== 'string' || !/^[0-9a-f-]{36}$/i.test(orderId) || typeof status !== 'string') {
+      return NextResponse.json({ error: 'Donnees manquantes.' }, { status: 400 })
+    }
 
     const cfg = STATUS[status]
     if (!cfg) return NextResponse.json({ error: 'Statut non reconnu.' }, { status: 400 })
+
+    const { data: order } = await getSupabaseAdmin()
+      .from('orders').select('id, shipping_address').eq('id', orderId).maybeSingle()
+    if (!order) return NextResponse.json({ error: 'Commande introuvable.' }, { status: 404 })
+    const addr = (order.shipping_address || {}) as Record<string, unknown>
+    const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
+    const email = str(addr.email)
+    const firstName = str(addr.firstName) || str(addr.name)
+    const phone = str(addr.phone)
+    // Same rule as before: no e-mail on the order, no notification at all.
+    if (!email) return NextResponse.json({ success: true, skipped: 'no_email' })
+
+    // Awaited: on Vercel, work left running after the response may be cut off.
+    if (phone) {
+      const wa = await sendStatusWhatsAppToCustomer(phone, orderId, status, firstName)
+      if (!wa.success) console.error('Status WhatsApp failed:', wa.error)
+    }
 
     const id8 = orderId.slice(0, 8).toUpperCase()
     const name = esc(firstName || 'cher client')

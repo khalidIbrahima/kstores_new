@@ -148,6 +148,22 @@ Rien n'a été lu en prod. Ce qui suit vient du code ; les points marqués « à
 - **Admin dans le navigateur** : en plus des lectures listées plus haut, `admin/orders/[id]` **modifie** `orders` directement (remise, frais de livraison, lignes), et `supplier-orders`, `suppliers`, `newsletter`, `users` et `customers` lisent leurs tables directement.
 - **Postgres** : un Postgres 16 est disponible dans l'espace de travail pour les tests. Le réseau de l'espace de travail ne joint ni kapitalstores.com ni Supabase.
 
+### Lot 0 — état réel de la base (lu le 17 déc. avec le connecteur Supabase, lecture seule)
+
+Seuls des comptages et la structure ont été lus, aucune donnée personnelle.
+
+- **`profiles` — confirmé, grave** : politique UPDATE « Enable update for users based on id » avec `true`, DELETE `true`, SELECT `true`. N'importe qui peut lire les 44 profils (e-mails), les supprimer, ou **se donner `is_admin = true`** (4 admins aujourd'hui).
+- **Création de profil cassée depuis le 2 avr. 2026** : `profiles.id` n'a pas de valeur par défaut, et le navigateur insère sans id. Aucun profil n'a été créé depuis : les nouveaux clients Google n'ont pas de profil, et leurs commandes n'ont pas de `user_id`. La route serveur corrige ça.
+- **Fonctions `SECURITY DEFINER` appelables avec la clé publique** :
+  - sans contrôle : `create_guest_order` (crée une commande au prix choisi), `update_store_settings` (version à 18 paramètres : moyens de paiement, coordonnées de la boutique…), `update_whatsapp_settings`, `create_abandoned_cart_notification`, `mark_notification_*` ;
+  - avec un contrôle, mais inutiles à exposer : `toggle_admin`, `get_*_stats`, `test_delivery_items_access`.
+  - Aucune n'est appelée par le site.
+- **Autres tables ouvertes à tous** : `deliveries` et `shipping_agencies` (tous droits), `payments` (lecture et modification). Elles sont ajoutées au Lot 0 (seul l'admin s'en sert). Restent ouvertes pour un lot suivant : `favorites` et `notifications` (utilisées par la boutique dans le navigateur), et `page_visits` / `product_views` (Lot 1).
+- `orders."userGeolocation"` est de type **text** (le JSON y est rangé en texte).
+- Prix : un trigger (`calculate_promotion_price`) recalcule `products.price` depuis `old_price` et `promotion_percentage`. `products.price` est donc bien le prix à payer.
+- Aucun trigger de stock à la création de commande. Le stock est rendu à l'annulation et décompté à la livraison.
+- **Jeton Twilio** : vérifié au build. Sur `main`, `NEXT_PUBLIC_TWILIO_AUTH_TOKEN` se retrouve dans 2 fichiers JavaScript publics ; sur la branche, dans aucun.
+
 ### Lot 0 — solution proposée (en attente de l'accord de Khalidou)
 
 Principe : **la base ne fait confiance qu'au serveur.** Les tables sensibles n'ont plus aucun droit pour `anon` ni pour `authenticated`. Seules les routes Next.js, avec la clé service, y accèdent, après leurs propres contrôles.
@@ -462,7 +478,29 @@ Les directions ci-dessous sont un point de départ. Les ajuster si les vraies ph
 
 - [ ] Lot 0 — sécurité des commandes
   - 17 déc. : constat en base (rien de modifié).
-  - 17 déc. : code lu ; constats complémentaires notés (`profiles`, relais e-mail et WhatsApp, jeton Twilio, `auth.uid()` inutilisable). Solution proposée à Khalidou. **En attente** : son accord et le résultat de la requête en lecture seule. Aucun code écrit, rien appliqué en prod.
+  - 17 déc. : code lu ; constats complémentaires notés (`profiles`, relais e-mail et WhatsApp, jeton Twilio, `auth.uid()` inutilisable). Solution proposée à Khalidou, **acceptée** (« Ok ») avec mes recommandations : le lien de suivi complet reste accessible seul, seul `isActive` est contrôlé (pas le stock), le périmètre est élargi (relais, WhatsApp, profils).
+  - 17 déc. : base lue en lecture seule (voir « état réel »). Périmètre élargi à `profiles`, `deliveries`, `shipping_agencies`, `payments` et aux fonctions ouvertes.
+  - 17 déc. : **code écrit sur la branche `securite-commandes`** (commit local, pas encore poussé).
+    - Routes : `/api/orders`, `/api/orders/track`, `/api/orders/[orderId]`, `/api/me/orders`, `/api/me/profile`, `/api/admin/query` (lecture admin, liste de tables fixe).
+    - Fermées : `/api/order-confirmation` (devenue `src/lib/order-emails.ts`) ; admin exigé pour `/api/order-status` et `/api/whatsapp`.
+    - WhatsApp côté serveur (`TWILIO_*`, les anciens noms ne servent que de repli).
+    - Le retour Wave mène à `/orders/track/<id>`.
+    - Champ téléphone retiré de `/profile` : la colonne n'existe pas, l'enregistrement échouait toujours.
+  - SQL : `db/securite-commandes-1-create-order.sql` (additif : `create_order`, `find_orders`) et `db/securite-commandes-2-fermeture.sql` (politiques et fonctions, copie de sauvegarde dans `private.politiques_avant_lot0`).
+  - Tests :
+    - `npm run test:db` (Postgres jetable, SQL joué deux fois) : 63 tests OK ;
+    - `npm test` : 10 tests OK ;
+    - `tsc` OK ; `npm run build` OK ;
+    - lint : 14 erreurs et 31 avertissements, tous déjà présents sur `main` ;
+    - captures 390 et 1440 px (paiement, erreur, succès, suivi, détail) regardées.
+  - Parcours complet non testé en local : ni Supabase ni Google ne sont joignables depuis l'espace de travail. Ce sera la commande de test de Khalidou.
+  - **Prochaines étapes, chacune avec l'accord de Khalidou** :
+    1. SQL étape 1 en prod (additif) ;
+    2. poser `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_NUMBER`, `ADMIN_WHATSAPP_NUMBER` dans Vercel (Khalidou) ;
+    3. déployer ;
+    4. commande de test et connexion par Khalidou ;
+    5. SQL étape 2 ;
+    6. retirer les `NEXT_PUBLIC_TWILIO_*` de Vercel et changer le jeton chez Twilio.
 - [ ] Lot 1 — visites, provenance, campagnes, régions
 - [ ] Lot 2 — paniers
 - [ ] Lot 3a — prototypes vidéo T1 / T2 / T3

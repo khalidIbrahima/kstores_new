@@ -4,16 +4,15 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
-import { User, Mail, Phone, Save, Loader2, Package, Heart, ChevronRight } from 'lucide-react'
+import { User, Mail, Save, Loader2, Package, Heart, ChevronRight } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
-import { supabase } from '@/lib/supabase'
+import { authFetch } from '@/lib/admin-fetch'
 
 export default function ProfilePage() {
   const { isAuthenticated, displayName, displayEmail, avatarUrl, profile, loading: authLoading } = useAuth()
   const router = useRouter()
 
   const [fullName, setFullName] = useState('')
-  const [phone, setPhone] = useState('')
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -31,27 +30,15 @@ export default function ProfilePage() {
     }
   }, [profile])
 
-  // Fetch phone from profiles table and order count
+  // Order count (the profiles table has no phone column: the phone field was never saved)
   useEffect(() => {
     if (!profile?.id) return
 
     const fetchProfileData = async () => {
-      const { data: profileData } = await supabase
-        .from('profiles')
-        .select('phone')
-        .eq('id', profile.id)
-        .single()
-
-      if (profileData && 'phone' in profileData) {
-        setPhone((profileData as { phone: string | null }).phone || '')
-      }
-
-      const { count } = await supabase
-        .from('orders')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', profile.id)
-
-      setOrderCount(count || 0)
+      try {
+        const res = await authFetch('/api/me/orders', { cache: 'no-store' })
+        if (res.ok) setOrderCount(((await res.json()) as { orders: unknown[] }).orders.length)
+      } catch { /* count stays at 0 */ }
     }
 
     fetchProfileData()
@@ -65,15 +52,12 @@ export default function ProfilePage() {
     setError(null)
     setSaved(false)
 
-    const { error: updateError } = await supabase
-      .from('profiles')
-      .update({
-        full_name: fullName.trim(),
-        phone: phone.trim() || null,
-      })
-      .eq('id', profile.id)
+    const res = await authFetch('/api/me/profile', {
+      method: 'PATCH',
+      body: JSON.stringify({ full_name: fullName.trim() }),
+    }).catch(() => null)
 
-    if (updateError) {
+    if (!res?.ok) {
       setError('Erreur lors de la mise a jour du profil')
     } else {
       setSaved(true)
@@ -149,20 +133,6 @@ export default function ProfilePage() {
               />
             </div>
           </div>
-          <div>
-            <label className="block text-sm text-gray-400 mb-1">Telephone</label>
-            <div className="relative">
-              <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-              <input
-                type="tel"
-                value={phone}
-                onChange={e => setPhone(e.target.value)}
-                placeholder="+221 XX XXX XX XX"
-                className="w-full bg-gray-800 border border-gray-700 rounded-lg pl-10 pr-4 py-3 text-white text-sm outline-none focus:border-green-500"
-              />
-            </div>
-          </div>
-
           {error && (
             <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-3 text-red-400 text-sm">
               {error}

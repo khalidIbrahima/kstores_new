@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { supabase } from '@/lib/supabase'
+import { adminQuery } from '@/lib/admin-query'
 import { formatPrice } from '@/lib/utils'
 import {
   Users, Search, Loader2, Phone, Mail, ShoppingCart, CheckCircle2, Clock, XCircle,
@@ -40,11 +40,10 @@ export default function AdminGuestCustomers() {
 
   useEffect(() => {
     const fetchData = async () => {
-      const { data } = await supabase
-        .from('orders')
-        .select('*')
-        .is('user_id', null)
-        .order('created_at', { ascending: false })
+      const { data } = await adminQuery('orders', {
+        filters: [['user_id', 'is', null]],
+        order: { column: 'created_at' },
+      })
 
       const orders = (data || []) as GuestOrder[]
 

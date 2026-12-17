@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
+import { adminQuery } from '@/lib/admin-query'
 import { adminFetch } from '@/lib/admin-fetch'
 import { Product } from '@/lib/types'
 import { formatPrice } from '@/lib/utils'
@@ -69,7 +70,7 @@ export default function EditProduct({ params }: { params: Promise<{ id: string }
       const [prodRes, reviewRes, orderRes, variantsRes] = await Promise.all([
         supabase.from('products').select('*, categories(name, slug)').eq('id', id).single(),
         supabase.from('reviews').select('rate').eq('productId', id),
-        supabase.from('order_items').select('id', { count: 'exact', head: true }).eq('product_id', id),
+        adminQuery('order_items', { select: 'id', count: 'exact', head: true, filters: [['product_id', 'eq', id]] }),
         supabase.from('product_variants').select('*, product_variant_options(*)').eq('product_id', id).order('display_order'),
       ])
 

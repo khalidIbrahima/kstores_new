@@ -28,3 +28,9 @@ export async function adminFetch(input: string, init: RequestInit = {}): Promise
   }
   return fetch(input, { ...init, headers })
 }
+
+/**
+ * Same as adminFetch, for customer pages: sends the sign-in token when there is one
+ * (the session cookie goes along by itself). The server decides what the user may see.
+ */
+export const authFetch = adminFetch

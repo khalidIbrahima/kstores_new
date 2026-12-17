@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { adminQuery } from '@/lib/admin-query'
 import { formatPrice } from '@/lib/utils'
 import {
   BarChart3,
@@ -48,8 +49,10 @@ export default function AdminReports() {
   useEffect(() => {
     const fetchReports = async () => {
       const [ordersRes, customersRes, productsRes] = await Promise.all([
-        supabase.from('orders').select('*'),
-        supabase.from('profiles').select('id, created_at'),
+        adminQuery<{ status: string; total: number | null; created_at: string; user_id: string | null }[]>('orders', {
+          select: 'status, total, created_at, user_id',
+        }),
+        adminQuery<{ id: string; created_at: string }[]>('profiles', { select: 'id, created_at' }),
         supabase.from('products').select('id, stock, inventory, isActive'),
       ])
 

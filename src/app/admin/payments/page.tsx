@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { supabase } from '@/lib/supabase'
+import { adminQuery } from '@/lib/admin-query'
 import { formatPrice } from '@/lib/utils'
 import {
   Clock,
@@ -36,12 +36,9 @@ export default function AdminPayments() {
   const [statusFilter, setStatusFilter] = useState('all')
 
   useEffect(() => {
-    supabase
-      .from('payments')
-      .select('*')
-      .order('created_at', { ascending: false })
+    adminQuery('payments', { order: { column: 'created_at' } })
       .then(({ data, error }) => {
-        if (error && error.message.includes('relation')) {
+        if (error && error.includes('relation')) {
           setTableExists(false)
         } else {
           setPayments((data || []) as Payment[])

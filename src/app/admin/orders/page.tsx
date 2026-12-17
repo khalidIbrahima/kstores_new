@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { supabase } from '@/lib/supabase'
+import { adminQuery } from '@/lib/admin-query'
 import { formatPrice } from '@/lib/utils'
 import { Search, Clock, CheckCircle2, Truck, XCircle, ChevronRight, Package, DollarSign, Plus } from 'lucide-react'
 import Pagination from '@/components/Pagination'
@@ -41,10 +41,7 @@ export default function AdminOrders() {
   const [currentPage, setCurrentPage] = useState(1)
 
   useEffect(() => {
-    supabase
-      .from('orders')
-      .select('*')
-      .order('created_at', { ascending: false })
+    adminQuery<Order[]>('orders', { order: { column: 'created_at' } })
       .then(({ data }) => {
         setOrders((data || []) as Order[])
         setLoading(false)

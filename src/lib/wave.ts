@@ -123,7 +123,7 @@ export async function createWaveCheckout(data: {
       currency: 'XOF',
       client_reference: data.orderId,
       error_url: `${SITE_URL}/checkout?error=payment_failed&order=${data.orderId}`,
-      success_url: `${SITE_URL}/orders?success=true&order=${data.orderId}`,
+      success_url: `${SITE_URL}/orders/track/${data.orderId}`,
     })
     const response = await fetch(`${WAVE_API_URL}/checkout/sessions`, {
       method: 'POST',

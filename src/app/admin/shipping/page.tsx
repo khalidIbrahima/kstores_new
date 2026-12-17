@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { supabase } from '@/lib/supabase'
+import { adminQuery } from '@/lib/admin-query'
 import { adminFetch } from '@/lib/admin-fetch'
 import {
   Truck,
@@ -43,12 +43,9 @@ export default function AdminShipping() {
   const [deleting, setDeleting] = useState<string | null>(null)
 
   const fetchData = async () => {
-    const { data, error } = await supabase
-      .from('shipping_agencies')
-      .select('*')
-      .order('created_at', { ascending: false })
+    const { data, error } = await adminQuery('shipping_agencies', { order: { column: 'created_at' } })
 
-    if (error && error.message.includes('relation')) {
+    if (error && error.includes('relation')) {
       setTableExists(false)
     } else {
       setAgencies((data || []) as ShippingAgency[])

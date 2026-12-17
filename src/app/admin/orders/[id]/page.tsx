@@ -6,6 +6,7 @@ import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { adminFetch } from '@/lib/admin-fetch'
+import { adminQuery } from '@/lib/admin-query'
 import { formatPrice } from '@/lib/utils'
 import { generateInvoiceHtml } from '@/lib/invoice'
 import { downloadFile } from '@/lib/invoice-pdf'
@@ -419,18 +420,14 @@ function AddItemModal({
   const handleSave = async () => {
     if (!selected) return
     setSaving(true)
-    const { data } = await supabase
-      .from('order_items')
-      .insert({
-        order_id: orderId,
-        product_id: selected.id,
-        quantity,
-        price,
-      })
-      .select('*, products(name, image_url)')
-      .single()
-    if (data) {
-      onSave(data as OrderItem, selected.name)
+    const res = await adminFetch('/api/admin/order-items', {
+      method: 'POST',
+      body: JSON.stringify({ items: [{ order_id: orderId, product_id: selected.id, quantity, price }] }),
+    })
+    const json = (await res.json().catch(() => null)) as { items?: OrderItem[] } | null
+    const created = res.ok ? json?.items?.[0] : undefined
+    if (created) {
+      onSave({ ...created, products: { name: selected.name, image_url: selected.image_url } } as OrderItem, selected.name)
     }
     setSaving(false)
   }
@@ -640,8 +637,8 @@ export default function OrderDetail({ params }: { params: Promise<{ id: string }
 
   const fetchData = useCallback(async () => {
     const [orderRes, itemsRes] = await Promise.all([
-      supabase.from('orders').select('*').eq('id', id).single(),
-      supabase.from('order_items').select('*, products(name, image_url, slug)').eq('order_id', id),
+      adminQuery<Order>('orders', { filters: [['id', 'eq', id]], single: true }),
+      adminQuery<OrderItem[]>('order_items', { select: '*, products(name, image_url, slug)', filters: [['order_id', 'eq', id]] }),
     ])
     if (orderRes.data) {
       const nextOrder = orderRes.data as Order
@@ -705,15 +702,9 @@ export default function OrderDetail({ params }: { params: Promise<{ id: string }
 
     // Send notifications only if admin opted in
     if (notifyCustomer) {
-      const addr = order.shipping_address
-      if (addr?.email && newStatus !== 'pending') {
-        notifyStatusUpdate({
-          id: order.id,
-          email: addr.email,
-          firstName: addr.firstName || addr.name || '',
-          phone: addr.phone,
-          status: newStatus,
-        }).catch(err => console.error('Status notification error:', err))
+      if (order.shipping_address?.email && newStatus !== 'pending') {
+        notifyStatusUpdate({ id: order.id, status: newStatus })
+          .catch(err => console.error('Status notification error:', err))
       }
     }
 
@@ -762,15 +753,12 @@ export default function OrderDetail({ params }: { params: Promise<{ id: string }
     }
     const nextTotal = Math.max(0, subtotal + baseAdjustment - nextDiscount)
 
-    const { error } = await supabase
-      .from('orders')
-      .update({
-        total: nextTotal,
-        shipping_address: nextShippingAddress,
-      })
-      .eq('id', id)
+    const res = await adminFetch(`/api/admin/orders/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ total: nextTotal, shipping_address: nextShippingAddress }),
+    })
 
-    if (error) {
+    if (!res.ok) {
       setDiscountError("Impossible d'enregistrer la remise pour le moment.")
       setSavingDiscount(false)
       return
@@ -794,12 +782,12 @@ export default function OrderDetail({ params }: { params: Promise<{ id: string }
     // Adjust total: remove old fee, add new fee
     const nextTotal = Math.max(0, order.total - oldFee + fee)
 
-    const { error } = await supabase
-      .from('orders')
-      .update({ total: nextTotal, shipping_address: nextShippingAddress })
-      .eq('id', id)
+    const res = await adminFetch(`/api/admin/orders/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ total: nextTotal, shipping_address: nextShippingAddress }),
+    })
 
-    if (!error) {
+    if (res.ok) {
       setOrder(prev => (prev ? { ...prev, total: nextTotal, shipping_address: nextShippingAddress } : null))
       setShippingFeeInput(String(fee))
       toast('Frais de livraison mis a jour.', 'success')

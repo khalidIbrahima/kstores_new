@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useAuth } from '@/context/AuthContext'
-import { supabase } from '@/lib/supabase'
+import { authFetch } from '@/lib/admin-fetch'
 import { formatPrice } from '@/lib/utils'
 import Pagination from '@/components/Pagination'
 import {
@@ -57,32 +57,13 @@ export default function OrdersPage() {
     if (!profile?.id) { setLoading(false); return }
 
     const fetchOrders = async () => {
-      const { data } = await supabase
-        .from('orders')
-        .select('*')
-        .eq('user_id', profile.id)
-        .order('created_at', { ascending: false })
-
-      const orderList = (data || []) as Order[]
-
-      // Fetch items for each order
-      if (orderList.length > 0) {
-        const orderIds = orderList.map(o => o.id)
-        const { data: items } = await supabase
-          .from('order_items')
-          .select('*, products(name, image_url)')
-          .in('order_id', orderIds)
-
-        const itemsByOrder: Record<string, OrderItem[]> = {}
-        ;(items || []).forEach((item: OrderItem & { order_id: string }) => {
-          if (!itemsByOrder[item.order_id]) itemsByOrder[item.order_id] = []
-          itemsByOrder[item.order_id].push(item)
-        })
-
-        orderList.forEach(o => { o.items = itemsByOrder[o.id] || [] })
+      try {
+        const res = await authFetch('/api/me/orders', { cache: 'no-store' })
+        const data = res.ok ? ((await res.json()) as { orders: Order[] }) : { orders: [] }
+        setOrders(data.orders || [])
+      } catch {
+        setOrders([])
       }
-
-      setOrders(orderList)
       setLoading(false)
     }
 
