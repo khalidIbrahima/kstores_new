@@ -12,13 +12,17 @@ import { formatPrice } from '@/lib/utils'
 import {
   ArrowLeft, Loader2, ExternalLink, Copy, Check, Trash2,
   Eye, EyeOff, Tag, Package, BarChart3, Star, Calendar,
-  ShoppingCart, Edit3, Instagram, Link2
+  ShoppingCart, Edit3, Instagram, Link2, Clapperboard
 } from 'lucide-react'
+import dynamic from 'next/dynamic'
 import ProductForm, { ProductFormData } from '@/components/admin/ProductForm'
 import InstagramVisualModal from '@/components/admin/InstagramVisualModal'
 import CampaignLinkBuilder from '@/components/admin/stats/CampaignLinkBuilder'
 import type { VisualProduct } from '@/lib/instagram-visual'
 import type { Variant } from '@/components/admin/ProductVariantsManager'
+
+// Feuille « Vidéo » : chargée seulement à l'ouverture (le moteur vidéo est lui-même chargé à la demande)
+const VideoSheet = dynamic(() => import('@/components/admin/VideoSheet'), { ssr: false })
 
 type Tab = 'overview' | 'edit'
 
@@ -54,6 +58,7 @@ export default function EditProduct({ params }: { params: Promise<{ id: string }
   const [selectedImage, setSelectedImage] = useState(0)
   const [showVisual, setShowVisual] = useState(false)
   const [showLink, setShowLink] = useState(false)
+  const [showVideo, setShowVideo] = useState(false)
   const visualProduct = useMemo<VisualProduct | null>(() => {
     if (!product) return null
     const promo = !!(product.promotion_active && product.promotion_percentage && product.old_price && product.old_price > product.price)
@@ -365,6 +370,12 @@ export default function EditProduct({ params }: { params: Promise<{ id: string }
             <Instagram className="w-3.5 h-3.5" /> Visuel Instagram
           </button>
           <button
+            onClick={() => setShowVideo(true)}
+            className="flex items-center gap-1.5 px-3 py-2.5 sm:py-2 text-xs sm:text-sm text-green-400 border border-green-500/30 hover:border-green-500/50 rounded-lg transition-colors"
+          >
+            <Clapperboard className="w-3.5 h-3.5" /> Vidéo
+          </button>
+          <button
             onClick={() => setShowLink(true)}
             className="flex items-center gap-1.5 px-3 py-2.5 sm:py-2 text-xs sm:text-sm text-gray-300 hover:text-white border border-gray-700 hover:border-gray-500 rounded-lg transition-colors"
           >
@@ -559,6 +570,7 @@ export default function EditProduct({ params }: { params: Promise<{ id: string }
       {showVisual && visualProduct && (
         <InstagramVisualModal product={visualProduct} onClose={() => setShowVisual(false)} />
       )}
+      {showVideo && product && <VideoSheet product={product} onClose={() => setShowVideo(false)} />}
       {showLink && product && (
         <CampaignLinkBuilder product={{ id: product.id, name: product.name, slug: product.slug }} onClose={() => setShowLink(false)} />
       )}

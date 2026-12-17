@@ -24,7 +24,7 @@ export const T1: Style = {
     const tile = grainTile(3)
     const h0 = hero(p), him = img[h0.key], box = h0.box ?? { x: 0, y: 0, w: 1, h: 1 }
     const plainHero = h0.plain && !!h0.box
-    const specs = p.specs.length ? p.specs : ['Livraison à Dakar', 'Paiement par Wave', 'Garantie']
+    const specs = p.specs.length ? p.specs : ['Livraison à Dakar', 'Paiement par Wave']
     const n = Math.min(4, specs.length), pr = priceParts(p.price)
     // Placement du produit dans le plateau (calculé une fois, sans le zoom de respiration)
     const pad = { x: Math.max(0, box.x - .03), y: Math.max(0, box.y - .03), w: Math.min(1 - Math.max(0, box.x - .03), box.w + .06), h: Math.min(1 - Math.max(0, box.y - .03), box.h + .06) }

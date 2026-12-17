@@ -33,7 +33,7 @@ export const T2: Style = {
     const tile = grainTile(5)
     const h0 = hero(p), him = img[h0.key], box = h0.box ?? { x: .1, y: .1, w: .8, h: .8 }, plainHero = h0.plain && !!h0.box
     const shots = scenes(p).map(s => img[s.key])
-    const specs = (p.specs.length ? p.specs : ['Livré à Dakar', 'Paiement Wave', 'Garantie']).slice(0, 4)
+    const specs = (p.specs.length ? p.specs : ['Livré à Dakar', 'Paiement Wave']).slice(0, 4)
     const pr = priceParts(p.price)
     const words = p.name.toUpperCase().split(/\s+/).filter(Boolean)
     // Coupes 4 → 8 : plans serrés (photo, zoom, point focal), différents à chaque temps
