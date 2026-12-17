@@ -173,36 +173,107 @@ def render_gm(mid, sf, n_total):
     return out
 
 
+def aac_true_peak(st, kbps=160):
+    """Crête vraie (dBFS) du signal une fois encodé en AAC puis décodé, comme le fichier servi par le site."""
+    with tempfile.TemporaryDirectory() as td:
+        src, enc = os.path.join(td, 'a.f32'), os.path.join(td, 'a.m4a')
+        np.clip(st.T, -1, 1).astype(np.float32).tofile(src)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', src, '-c:a', 'aac', '-b:a', f'{kbps}k', enc], check=True)
+        raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', enc, '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'], capture_output=True, check=True).stdout
+    return true_peak_db(np.frombuffer(raw, np.float32).reshape(-1, 2).T.astype(np.float64))
+
+
 def rms_db(x):
     a = np.abs(x).sum(axis=0) if x.ndim == 2 else np.abs(x)
     active = a > a.max() * 1e-3
     return 10 * np.log10((x[..., active] ** 2).mean() + 1e-20)
 
 
+# ————— v2 (17 déc.) : corrections après écoute de Khalidou (« je pense que tu fais mal le mixage ») —————
+# Mesures du mix v1 (bandes d'octave rapportées à 1 kHz) : bas-médium 500 Hz jusqu'à +6 dB (son « en carton »),
+# 63 Hz à −9/−12 dB (pas de grave), 8–16 kHz à −14/−22 dB (son étouffé) ; mélodie 3 à 8 dB au-dessus de la batterie ;
+# batterie écrêtée de 6 à 9 dB puis limiteur actif 85 % du temps (transitoires écrasées).
+# Corrections : niveaux revus, écrêtage de batterie léger, basse « pompée » par le kick (sidechain), compresseur de bus doux,
+# égalisation du bus vers une courbe cible par octave (FIR à phase linéaire, ±6 dB au plus), limiteur moins sollicité.
+
+TARGET = {63: 3, 125: 3, 250: 1, 500: 0, 1000: 0, 2000: -2, 4000: -4, 8000: -7, 16000: -13}  # dB par octave, rapporté à 1 kHz
+
+
+def octave_balance(st):
+    f, P = signal.welch(st.mean(axis=0), SR, nperseg=16384)
+    band = lambda c: P[(f >= c / 2 ** .5) & (f < c * 2 ** .5)].sum()
+    ref = band(1000)
+    return {c: 10 * np.log10(band(c) / ref + 1e-20) for c in TARGET}
+
+
+def match_eq(st, max_db=6.0, max_boost_low=4.0):
+    """Égaliseur du bus vers TARGET : écart mesuré par octave, borné, interpolé en log-fréquence, FIR à phase linéaire."""
+    bal = octave_balance(st)
+    cs = sorted(TARGET)
+    corr = []
+    for c in cs:
+        d = (TARGET[c] - bal[c]) * .8  # 80 % de l'écart : on corrige sans tout aplatir
+        hi = max_boost_low if c <= 125 else max_db  # pas plus de +4 dB dans le grave (sinon on monte le grondement)
+        corr.append(float(np.clip(d, -max_db, hi)))
+    corr = np.array(corr) - np.interp(np.log2(1000), np.log2(cs), corr)  # 1 kHz inchangé
+    n = 4097
+    fr = np.linspace(0, SR / 2, 2049)
+    g_db = np.interp(np.log2(np.maximum(fr, 20)), np.log2(cs), corr, left=corr[0], right=corr[-1])
+    h = signal.firwin2(n, fr / (SR / 2), 10 ** (g_db / 20), fs=2)
+    out = np.vstack([signal.fftconvolve(st[0], h)[n // 2:n // 2 + st.shape[1]], signal.fftconvolve(st[1], h)[n // 2:n // 2 + st.shape[1]]])
+    return out, dict(zip(cs, corr.round(1)))
+
+
+def env_follow(x, att, rel):
+    ka, kr = 1 - math.exp(-1 / (att * SR)), 1 - math.exp(-1 / (rel * SR))
+    out = np.empty_like(x)
+    v = 0.0
+    for i, s in enumerate(x):
+        v += (ka if s > v else kr) * (s - v)
+        out[i] = v
+    return out
+
+
+def sidechain_gain(kick, depth_db=4.0, rel=.09):
+    """Gain (≤ 1) qui baisse le grave quand le kick frappe : enveloppe du kick (< 120 Hz), normalisée, → −depth dB au plus."""
+    lo = signal.sosfilt(signal.butter(4, 120, 'lowpass', fs=SR, output='sos'), kick.mean(axis=0))
+    e = env_follow(np.abs(lo), .002, rel)
+    e /= e.max() + 1e-12
+    return 10 ** (-depth_db * np.clip(e, 0, 1) / 20)
+
+
+def glue(st, thr_db=-15.0, ratio=2.0, att=.03, rel=.15):
+    """Compresseur de bus doux (détection RMS stéréo liée) : tient le mix ensemble sans écraser les attaques."""
+    lvl = np.sqrt(np.maximum(env_follow((st ** 2).mean(axis=0), att, rel), 1e-12))
+    db = 20 * np.log10(lvl)
+    gr = np.minimum(0, (thr_db - db) * (1 - 1 / ratio))
+    return st * 10 ** (gr / 20), float(gr.min())
+
+
 # Réglages de mixage par morceau : pupitre → (niveau RMS relatif dB, pan, égaliseur, envoi réverbe, largeur)
 #   égaliseur : (type, f, Q, gain dB, ordre) ; « hp » sur tout ce qui n'est pas la basse (le grave reste à la basse)
 MIX = {
-    'T1': {'t60': 1.6, 'pre': .02, 'damp': 6000, 'ceil': -1.6, 'fade': .35, 'clip': {'drums': 6},
-           'stems': {'keys': (-6, 0, [('hp', 120, .7, 0, 2), ('peak', 320, 1.0, -2, 0)], .3, 1.0),
-                     'arp': (-7, -.25, [('hp', 200, .7, 0, 2), ('highshelf', 5000, .7, 1.5, 0)], .3, .8),
-                     'bass': (-6, 0, [('hp', 40, .7, 0, 2), ('peak', 700, 1.0, 2, 0), ('lp', 3000, .7, 0, 2)], .02, 0),
-                     'vibes': (0, .2, [('hp', 300, .7, 0, 2)], .45, .6),
-                     'drums': (-9, 0, [('hp', 60, .7, 0, 2), ('highshelf', 8000, .7, -2, 0)], .12, .7),
+    'T1': {'t60': 1.6, 'pre': .02, 'damp': 9000, 'ceil': -1.5, 'fade': .35, 'clip': {'drums': 2.5}, 'duck': ('bass',),
+           'stems': {'keys': (-8, 0, [('hp', 150, .7, 0, 2), ('peak', 400, 1.0, -3, 0)], .3, 1.0),
+                     'arp': (-8, -.25, [('hp', 200, .7, 0, 2), ('highshelf', 5000, .7, 1.5, 0)], .3, .8),
+                     'bass': (-3, 0, [('hp', 35, .7, 0, 2), ('peak', 700, 1.0, 2, 0), ('lp', 3000, .7, 0, 2)], .02, 0),
+                     'vibes': (-2, .2, [('hp', 300, .7, 0, 2), ('peak', 500, 1.0, -2, 0)], .4, .6),
+                     'drums': (-4, 0, [('hp', 45, .7, 0, 2), ('peak', 400, 1.2, -3, 0), ('highshelf', 6000, .7, 2, 0)], .08, .7),
                      'fx': (-18, 0, [('hp', 300, .7, 0, 2)], .5, 1.0)}},
-    'T2': {'t60': 1.1, 'pre': .012, 'damp': 6000, 'ceil': -3.6, 'fade': .2, 'clip': {'drums': 9, 'lead': 3},
+    'T2': {'t60': 1.1, 'pre': .012, 'damp': 9000, 'ceil': -2.0, 'fade': .2, 'clip': {'drums': 3, 'lead': 1.5}, 'duck': ('logdrum',),
            'stems': {'keys': (-5, 0, [('hp', 180, .7, 0, 2), ('peak', 350, 1.0, -2, 0)], .22, 1.0),
-                     'lead': (-1, .1, [('hp', 200, .7, 0, 2), ('highshelf', 5000, .7, 2, 0)], .25, .6),
+                     'lead': (-3, .1, [('hp', 200, .7, 0, 2), ('peak', 450, 1.0, -2, 0), ('highshelf', 5000, .7, 2, 0)], .25, .6),
                      'pad': (-15, 0, [('hp', 250, .7, 0, 2), ('lp', 6000, .7, 0, 2)], .4, 1.0),
-                     'drums': (-4, 0, [('hp', 55, .7, 0, 2), ('highshelf', 8000, .7, -2.5, 0)], .10, .8),
+                     'drums': (-2, 0, [('hp', 45, .7, 0, 2), ('peak', 400, 1.2, -3, 0), ('highshelf', 6000, .7, 2, 0)], .06, .8),
                      'logdrum': (0, 0, [('peak', 700, 1.0, 2.5, 0)], .03, 0),
                      'fx': (-16, 0, [('hp', 300, .7, 0, 2)], .5, 1.0)}},
-    'T3': {'t60': 1.4, 'pre': .015, 'damp': 6000, 'ceil': -1.8, 'fade': .3, 'clip': {'drums': 7},
-           'stems': {'marimba': (-4, -.15, [('hp', 150, .7, 0, 2), ('peak', 400, 1.0, -2, 0)], .22, .8),
+    'T3': {'t60': 1.4, 'pre': .015, 'damp': 9000, 'ceil': -1.5, 'fade': .3, 'clip': {'drums': 2.5}, 'duck': ('bass',),
+           'stems': {'marimba': (-5, -.15, [('hp', 150, .7, 0, 2), ('peak', 400, 1.0, -3, 0)], .22, .8),
                      'guitar': (-8, .25, [('hp', 180, .7, 0, 2)], .2, .8),
-                     'bass': (-5, 0, [('hp', 40, .7, 0, 2), ('peak', 700, 1.0, 2, 0), ('lp', 3000, .7, 0, 2)], .02, 0),
-                     'flute': (-2, .1, [('hp', 300, .7, 0, 2)], .35, .5),
+                     'bass': (-2, 0, [('hp', 35, .7, 0, 2), ('peak', 700, 1.0, 2, 0), ('lp', 3000, .7, 0, 2)], .02, 0),
+                     'flute': (-4, .1, [('hp', 300, .7, 0, 2)], .35, .5),
                      'celesta': (-12, 0, [('hp', 400, .7, 0, 2)], .5, 1.0),
-                     'drums': (-7, 0, [('hp', 60, .7, 0, 2), ('highshelf', 8000, .7, -2, 0)], .1, .8),
+                     'drums': (-3, 0, [('hp', 45, .7, 0, 2), ('peak', 400, 1.2, -3, 0), ('highshelf', 6000, .7, 2, 0)], .07, .8),
                      'fx': (-15, 0, [('hp', 300, .7, 0, 2)], .5, 1.0)}},
 }
 DUR = {'T1': 24 * 60 / 100, 'T2': 28 * 60 / 112.5, 'T3': 22 * 60 / 96}
@@ -223,6 +294,7 @@ def main():
     bus = np.zeros((2, n))
     sends = np.zeros((2, n))
     report = []
+    parts = {}
     for sid, (lvl, p, chain, send, width) in cfg['stems'].items():
         info = d['stems'][sid]
         if info['kind'] == 'gm':
@@ -235,6 +307,8 @@ def main():
         if sid in ('logdrum', 'bass', 'cello'):  # saturation parallèle : harmoniques 2-3 pour que la basse s'entende sur un téléphone
             k = np.abs(x).max() + 1e-9
             x = x + .35 * np.tanh(3 * x / k) * k * .3
+        if sid == 'drums':  # les échantillons GM de batterie ont des attaques très raides (sauts de 1,5 d'un échantillon à l'autre)
+            x = eq(x, [('lp', 16000, .707, 0, 2)])
         clip = cfg.get('clip', {}).get(sid)
         if clip:  # écrêtage doux des transitoires de batterie (kick + clap) : −clip dB sous la crête du pupitre
             thr = np.abs(x).max() * 10 ** (-clip / 20)
@@ -247,10 +321,19 @@ def main():
         g = 10 ** ((lvl - 18 - rms_db(x)) / 20)  # tous les pupitres ramenés à −18 dB RMS + niveau relatif
         x *= g
         report.append(f'{sid} {lvl:+d} dB')
+        parts[sid] = (x, send)
+    # sidechain : la basse (ou le log drum) baisse de 4 dB à chaque coup de kick, le grave reste net
+    if 'drums' in parts:
+        sc = sidechain_gain(parts['drums'][0])
+        for sid in cfg.get('duck', ()):
+            if sid in parts:
+                parts[sid] = (parts[sid][0] * sc, parts[sid][1])
+    for sid, (x, send) in parts.items():
         bus += x
         sends += x * send
-        if a.stems:
-            os.makedirs(a.stems, exist_ok=True)
+    if a.stems:
+        os.makedirs(a.stems, exist_ok=True)
+        for sid, (x, _) in parts.items():
             np.save(os.path.join(a.stems, f'{X}-{sid}.npy'), x.astype(np.float32))
     ir = impulse(cfg['t60'], cfg['pre'], cfg['damp'], rng)
     wet = np.vstack([signal.fftconvolve(sends[0], ir[0])[:n], signal.fftconvolve(sends[1], ir[1])[:n]])
@@ -260,6 +343,16 @@ def main():
     mid, side = (bus[0] + bus[1]) / 2, (bus[0] - bus[1]) / 2
     side = eq(side, [('hp', 150, .707, 0, 2)])
     bus = np.vstack([mid + side, mid - side])
+    # équilibre tonal vers la courbe cible, puis compresseur de bus doux
+    applied = dict.fromkeys(TARGET, 0.0)
+    for _ in range(3):  # trois passes : chaque passe corrige 80 % de l'écart restant (bornes cumulées ±6 dB, +4 dB dans le grave)
+        room = {c: (4.0 if c <= 125 else 6.0) - applied[c] for c in TARGET}
+        cut = min(6.0 + applied[c] for c in TARGET)  # pas plus de −6 dB cumulés sur une octave (un creux plus profond sonne creux)
+        bus, step = match_eq(bus, max_db=max(0.5, min(6.0, cut)), max_boost_low=min(room[63], room[125]))
+        applied = {c: applied[c] + step[c] for c in TARGET}
+    bus *= 10 ** ((-14 - lufs(bus)) / 20)
+    bus, glue_gr = glue(bus)
+    report.append('EQ bus ' + ' '.join(f'{c}:{v:+.1f}' for c, v in applied.items()) + f' ; compresseur {glue_gr:.1f} dB max')
     # fin : la dernière note sonne, un fondu très court évite le clic sur la dernière image
     nf = int(cfg['fade'] * SR)
     bus[:, -nf:] *= np.linspace(1, 0, nf) ** 1.5
@@ -271,7 +364,22 @@ def main():
         y = limiter(bus * g, cfg['ceil'])
         g *= 10 ** ((-14.0 - lufs(y)) / 20)
     y = limiter(bus * g, cfg['ceil'])
+    # Contrôle après encodage AAC (comme sur le site, 160 kb/s) : un transitoire très brillant (crash, clap) peut dépasser
+    # 0 dBFS une fois encodé alors que le WAV est à −2 dBTP (mesuré : T2, +2,6 dBFS à 5,875 s). On baisse le plafond du
+    # limiteur jusqu'à ce que la crête vraie décodée reste sous −1 dBFS.
+    ceil = cfg['ceil']
+    for _ in range(6):
+        tp = aac_true_peak(y)
+        if tp <= -1.0:
+            break
+        ceil -= max(.3, tp + 1.0)
+        g2 = g
+        for _ in range(3):
+            y = limiter(bus * g2, ceil)
+            g2 *= 10 ** ((-14.0 - lufs(y)) / 20)
+        y = limiter(bus * g2, ceil)
     gr = 20 * np.log10(np.abs(y).max() / (np.abs(bus * g).max() + 1e-12))
+    print(f'   plafond du limiteur {ceil:.1f} dB, crête vraie après AAC {aac_true_peak(y):.2f} dBFS')
     pcm = np.clip(y.T, -1, 1)
     with tempfile.NamedTemporaryFile(suffix='.f32') as tf:
         pcm.astype(np.float32).tofile(tf.name)
