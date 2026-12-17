@@ -11,6 +11,7 @@ import { formatPrice } from '@/lib/utils'
 import { useStoreSettings } from '@/hooks/useStoreSettings'
 import { authFetch } from '@/lib/admin-fetch'
 import Turnstile from '@/components/Turnstile'
+import { cartDone, cartId, track, visit } from '@/lib/track'
 
 interface GeoLocation {
   lat: number
@@ -105,6 +106,9 @@ export default function CheckoutPage() {
           geo: location ? { latitude: location.lat, longitude: location.lng } : null,
           items: items.map(item => ({ product_id: item.product.id, quantity: item.quantity })),
           turnstileToken,
+          // Provenance, campagne et numéro anonyme du panier de la session (statistiques ; facultatifs).
+          ...visit(),
+          cart: cartId(),
         }),
       })
       const data = (await res.json().catch(() => ({}))) as { id?: string; error?: string; unavailable?: string[] }
@@ -121,6 +125,10 @@ export default function CheckoutPage() {
         setLoading(false)
         return
       }
+
+      // Commande enregistrée : la base a passé le panier à « commandé » ; on oublie son numéro.
+      track('checkout')
+      cartDone()
 
       // Wave: the amount is read from the saved order, never from the browser.
       if (settings?.payment_methods?.wave) {

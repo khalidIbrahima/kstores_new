@@ -11,6 +11,10 @@ export interface CheckoutInput {
   geo: { latitude: number; longitude: number } | null
   items: { product_id: string; quantity: number }[]
   turnstileToken: string | null
+  /** Statistiques (facultatifs, nettoyés ; la base les revalide). */
+  source: string | null
+  campaign: string | null
+  cart: string | null
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -77,6 +81,9 @@ export function parseCheckout(body: unknown): { ok: true; value: CheckoutInput }
       name, phone, email, address, geo,
       items: [...merged].map(([product_id, quantity]) => ({ product_id, quantity })),
       turnstileToken: typeof b.turnstileToken === 'string' && b.turnstileToken ? b.turnstileToken : null,
+      source: typeof b.source === 'string' ? (b.source.toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 30) || null) : null,
+      campaign: typeof b.campaign === 'string' && /^[a-z0-9_-]{1,40}$/.test(b.campaign) ? b.campaign : null,
+      cart: isUuid(b.cart) ? b.cart.toLowerCase() : null,
     },
   }
 }

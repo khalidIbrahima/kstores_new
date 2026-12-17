@@ -12,13 +12,25 @@ interface SocialShareButtonsProps {
 export default function SocialShareButtons({ url, title }: SocialShareButtonsProps) {
   const [copied, setCopied] = useState(false)
 
-  const encodedUrl = encodeURIComponent(url)
+  // Chaque réseau reçoit un lien marqué (utm) : ses visites apparaissent dans Statistiques → Campagnes, ligne « partage ».
+  // « Copier le lien » garde l'adresse telle quelle.
+  const tagged = (network: string) => {
+    try {
+      const u = new URL(url)
+      u.searchParams.set('utm_source', network)
+      u.searchParams.set('utm_medium', 'social')
+      u.searchParams.set('utm_campaign', 'partage')
+      return encodeURIComponent(u.toString())
+    } catch {
+      return encodeURIComponent(url)
+    }
+  }
   const encodedTitle = encodeURIComponent(title)
 
   const shareLinks = [
     {
       name: 'Facebook',
-      href: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`,
+      href: `https://www.facebook.com/sharer/sharer.php?u=${tagged('facebook')}`,
       color: 'hover:bg-blue-600',
       icon: (
         <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
@@ -28,7 +40,7 @@ export default function SocialShareButtons({ url, title }: SocialShareButtonsPro
     },
     {
       name: 'X',
-      href: `https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}`,
+      href: `https://twitter.com/intent/tweet?url=${tagged('x')}&text=${encodedTitle}`,
       color: 'hover:bg-gray-600',
       icon: (
         <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
@@ -38,7 +50,7 @@ export default function SocialShareButtons({ url, title }: SocialShareButtonsPro
     },
     {
       name: 'WhatsApp',
-      href: `https://wa.me/?text=${encodedTitle}%20${encodedUrl}`,
+      href: `https://wa.me/?text=${encodedTitle}%20${tagged('whatsapp')}`,
       color: 'hover:bg-green-600',
       icon: (
         <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">

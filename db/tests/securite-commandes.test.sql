@@ -215,7 +215,7 @@ select pg_temp.egal((select (public.create_order('{"items":[{"product_id":"22222
   25000::numeric, 'create_order marche toujours pour le serveur');
 reset role;
 
-select pg_temp.egal((select count(*) from private.politiques_avant_lot0), 18::bigint,
+select pg_temp.egal((select count(*) from private.politiques_avant_lot0 where tablename not in ('page_visits', 'product_views')), 18::bigint,
   'les 18 politiques retirées sont copiées (une seule fois)');
 select pg_temp.egal((select count(*) from pg_policies where schemaname = 'public'
   and tablename in ('orders','order_items','newsletter_subscribers','profiles','deliveries','shipping_agencies','payments')), 0::bigint,

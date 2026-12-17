@@ -44,6 +44,9 @@ export async function POST(req: NextRequest) {
       shipping_address: { name: input.name, phone: input.phone, email: input.email, address: input.address },
       geo: input.geo,
       items: input.items,
+      source: input.source,
+      campaign: input.campaign,
+      cart: input.cart,
     },
   })
 

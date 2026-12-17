@@ -1,227 +1,256 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { BarChart3, Eye, Users, TrendingUp, Loader2, Package, ShoppingCart, Calendar } from 'lucide-react'
-import { getVisitTotals, getDailyVisitStats, getTopPages, getMostViewedProducts } from '@/lib/analytics'
-import { formatPrice } from '@/lib/utils'
+import { ChevronDown, Link2, Loader2, ShoppingBag } from 'lucide-react'
+import { adminFetch } from '@/lib/admin-fetch'
+import { countsMe, setCountMe } from '@/lib/equipe'
+import PeriodBar, { periodOf, type Period } from '@/components/admin/stats/PeriodBar'
+import { Card, Empty } from '@/components/admin/stats/Card'
+import BarList from '@/components/admin/stats/BarList'
+import VisitsChart from '@/components/admin/stats/VisitsChart'
+import CampaignLinkBuilder from '@/components/admin/stats/CampaignLinkBuilder'
+import { countryName, deviceLabel, flag, nf, pct, sourceLabel } from '@/components/admin/stats/labels'
+import type { Stats } from '@/components/admin/stats/types'
 
-type Period = '7d' | '30d' | '90d'
-
-interface Totals {
-  views_today: number; visitors_today: number
-  views_week: number; visitors_week: number
-  views_month: number; visitors_month: number
-  views_all: number
-}
-
-interface DailyStat { date: string; visits: number }
-interface TopPage { page_path: string; views: number }
-interface TopProduct { product_id: string; views: number; name: string; image_url: string; price: number }
+const fmtDay = (d: string, opts: Intl.DateTimeFormatOptions) =>
+  new Date(d + 'T12:00:00Z').toLocaleDateString('fr-FR', { timeZone: 'UTC', ...opts })
 
 export default function AdminAnalytics() {
-  const [totals, setTotals] = useState<Totals | null>(null)
-  const [dailyStats, setDailyStats] = useState<DailyStat[]>([])
-  const [topPages, setTopPages] = useState<TopPage[]>([])
-  const [topProducts, setTopProducts] = useState<TopProduct[]>([])
+  const [period, setPeriod] = useState<Period>(() => periodOf('7d'))
+  const [stats, setStats] = useState<Stats | null>(null)
+  const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
-  const [period, setPeriod] = useState<Period>('30d')
-  const [tablesExist, setTablesExist] = useState(true)
+  const [maker, setMaker] = useState(false)
 
-  useEffect(() => {
-    const load = async () => {
-      setLoading(true)
-      try {
-        const days = period === '7d' ? 7 : period === '30d' ? 30 : 90
-        const [t, d, p, pr] = await Promise.all([
-          getVisitTotals(),
-          getDailyVisitStats(days),
-          getTopPages(15),
-          getMostViewedProducts(8),
-        ])
-        setTotals(t)
-        setDailyStats(d)
-        setTopPages(p)
-        setTopProducts(pr)
-      } catch {
-        setTablesExist(false)
-      }
-      setLoading(false)
+  const load = useCallback(async (p: Period) => {
+    setLoading(true)
+    setError('')
+    try {
+      const res = await adminFetch(`/api/admin/stats?from=${p.from}&to=${p.to}`, { cache: 'no-store' })
+      const json = (await res.json().catch(() => ({}))) as { stats?: Stats; error?: string }
+      if (!res.ok || !json.stats) throw new Error(json.error || `Erreur ${res.status}`)
+      setStats(json.stats)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Chargement impossible.')
     }
-    load()
-  }, [period])
+    setLoading(false)
+  }, [])
 
-  if (loading) {
-    return (
-      <div className="space-y-4">
-        <h1 className="text-lg sm:text-2xl font-black text-white">Statistiques</h1>
-        <div className="flex items-center justify-center py-20"><Loader2 className="w-8 h-8 text-green-400 animate-spin" /></div>
-      </div>
-    )
-  }
+  useEffect(() => { load(period) }, [load, period])
 
-  if (!tablesExist) {
-    return (
-      <div className="space-y-4">
-        <h1 className="text-lg sm:text-2xl font-black text-white">Statistiques</h1>
-        <div className="bg-[#111827] border border-gray-800 rounded-xl p-12 text-center">
-          <BarChart3 className="w-16 h-16 text-gray-600 mx-auto mb-4" />
-          <h2 className="text-white font-bold text-lg mb-2">Tables non configurees</h2>
-          <p className="text-gray-500 text-sm max-w-md mx-auto">
-            Creez les tables <code className="text-green-400 bg-green-400/10 px-1.5 py-0.5 rounded">page_visits</code> et
-            <code className="text-green-400 bg-green-400/10 px-1.5 py-0.5 rounded ml-1">product_views</code> dans Supabase pour activer le suivi.
-          </p>
-        </div>
-      </div>
-    )
-  }
+  const points = useMemo(() => (stats?.series || []).map(s => stats?.hourly
+    ? { label: `${s.hour}h`, long: `${s.hour} h – ${(s.hour ?? 0) + 1} h`, visitors: s.visitors, views: s.views }
+    : { label: fmtDay(s.day!, { day: 'numeric', month: 'short' }), long: fmtDay(s.day!, { weekday: 'long', day: 'numeric', month: 'long' }), visitors: s.visitors, views: s.views }),
+  [stats])
 
-  const maxDaily = Math.max(...dailyStats.map(d => d.visits), 1)
+  const t = stats?.totals
+  const multiDay = !!stats && stats.from !== stats.to
 
   return (
-    <div className="space-y-4">
-      {/* Header + period filter */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div className="space-y-4 pb-16">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-lg sm:text-2xl font-black text-white">Statistiques</h1>
-          <p className="text-gray-500 text-xs mt-0.5">Suivi du trafic et des vues</p>
+          <p className="text-gray-500 text-xs mt-0.5">Visites, provenance, campagnes et lieux</p>
         </div>
-        <div className="flex items-center gap-1 bg-[#0d1117] border border-gray-800 rounded-lg p-1">
-          <Calendar className="w-3.5 h-3.5 shrink-0 text-gray-500 ml-2 mr-1" />
-          {(['7d', '30d', '90d'] as Period[]).map(p => (
-            <button key={p} onClick={() => setPeriod(p)}
-              className={`flex-1 sm:flex-none px-3 py-2 sm:py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${period === p ? 'bg-[#111827] text-green-400' : 'text-gray-500 hover:text-gray-300'}`}>
-              {p === '7d' ? '7 jours' : p === '30d' ? '30 jours' : '90 jours'}
-            </button>
-          ))}
+        <div className="flex gap-2">
+          <Link href="/admin/paniers" className="min-h-10 inline-flex items-center gap-2 px-3 rounded-lg border border-gray-800 text-gray-300 hover:text-white text-xs font-semibold">
+            <ShoppingBag className="w-4 h-4" />Paniers
+          </Link>
+          <button type="button" onClick={() => setMaker(true)} className="min-h-10 inline-flex items-center gap-2 px-3 rounded-lg bg-green-500 hover:bg-green-400 text-black text-xs font-bold">
+            <Link2 className="w-4 h-4" />Lien de campagne
+          </button>
         </div>
       </div>
 
-      {/* KPI Cards */}
-      {totals && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          {[
-            { label: "Aujourd'hui", views: totals.views_today, visitors: totals.visitors_today, icon: Eye, accent: '#22c55e', bg: 'bg-green-400/10' },
-            { label: 'Cette semaine', views: totals.views_week, visitors: totals.visitors_week, icon: TrendingUp, accent: '#60a5fa', bg: 'bg-blue-400/10' },
-            { label: 'Ce mois', views: totals.views_month, visitors: totals.visitors_month, icon: BarChart3, accent: '#a78bfa', bg: 'bg-purple-400/10' },
-            { label: 'Total', views: totals.views_all, visitors: 0, icon: Users, accent: '#facc15', bg: 'bg-yellow-400/10' },
-          ].map(card => (
-            <div key={card.label} className="min-w-0 bg-[#111827] border border-[#1f2937] rounded-xl p-3 sm:p-4">
-              <div className="flex min-w-0 items-center gap-2 mb-2">
-                <div className={`w-7 h-7 shrink-0 rounded-md ${card.bg} flex items-center justify-center`}>
-                  <card.icon className="w-3.5 h-3.5" style={{ color: card.accent }} />
-                </div>
-                <span className="text-gray-400 text-xs truncate">{card.label}</span>
+      <PeriodBar value={period} onChange={setPeriod} onRefresh={() => load(period)} refreshing={loading}
+        presets={['today', 'yesterday', '7d', '30d']} />
+
+      {error && <p role="alert" className="text-sm text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg p-3">{error}</p>}
+
+      {!stats && loading && <div className="flex justify-center py-20"><Loader2 className="w-8 h-8 text-green-400 animate-spin" /></div>}
+
+      {stats && t && (
+        <div className={`space-y-4 transition-opacity ${loading ? 'opacity-60' : ''}`}>
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+            {[
+              { label: 'Visiteurs', value: nf(t.visitors), note: multiDay ? 'cumul jour par jour' : 'uniques' },
+              { label: 'Pages vues', value: nf(t.views) },
+              { label: 'Ajouts au panier', value: nf(t.carts) },
+              { label: 'Commandes', value: nf(t.orders), note: 'non annulées' },
+              { label: 'Conversion', value: `${(t.conversion * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`, note: 'commandes / visiteurs' },
+            ].map((k, i) => (
+              <div key={k.label} className={`min-w-0 bg-[#111827] border border-gray-800 rounded-xl p-3 sm:p-4 ${i === 4 ? 'col-span-2 lg:col-span-1' : ''}`}>
+                <p className="text-gray-400 text-xs truncate">{k.label}</p>
+                <p className="mt-1 text-xl sm:text-2xl font-black text-white tabular-nums">{k.value}</p>
+                {k.note && <p className="text-[11px] text-gray-500 mt-0.5">{k.note}</p>}
               </div>
-              <p className="text-lg font-black text-white">{card.views} <span className="text-gray-500 text-xs font-normal">vues</span></p>
-              {card.visitors > 0 && (
-                <p className="text-xs mt-0.5" style={{ color: card.accent }}>{card.visitors} visiteur{card.visitors > 1 ? 's' : ''} unique{card.visitors > 1 ? 's' : ''}</p>
-              )}
+            ))}
+          </div>
+
+          <Card title={stats.hourly ? 'Visiteurs par heure' : 'Visiteurs par jour'}>
+            {t.visitors === 0 ? <Empty>Aucune visite sur cette période.</Empty> : <VisitsChart points={points} />}
+          </Card>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+            <div className="space-y-4 min-w-0">
+              <Card title="Provenance">
+                <BarList total={t.visitors} rows={stats.sources.map(s => ({ key: s.source, label: sourceLabel(s.source), n: s.visitors }))} />
+              </Card>
+              <Campaigns stats={stats} onCreate={() => setMaker(true)} />
+              <Card title="Appareils">
+                <BarList total={t.visitors} rows={stats.devices.map(d => ({ key: d.device, label: deviceLabel(d.device), n: d.visitors }))} />
+              </Card>
+              <Card title="Produits les plus vus">
+                <BarList total={0} showPct={false} unit="vues" rows={stats.products.map(p => ({
+                  key: p.id, n: p.views,
+                  label: p.slug ? <Link href={`/products/${p.slug}`} target="_blank" className="hover:text-green-400">{p.name}</Link> : p.name,
+                }))} />
+              </Card>
             </div>
-          ))}
+            <div className="space-y-4 min-w-0">
+              <Card title="Pays">
+                <BarList total={t.visitors} rows={stats.countries.map(c => ({
+                  key: c.code ?? '?', n: c.n, label: <span>{flag(c.code)} {countryName(c.code)}</span>,
+                }))} />
+              </Card>
+              <Regions stats={stats} />
+              <Card title="Pages">
+                <BarList total={0} showPct={false} unit="vues" rows={stats.pages.map(p => ({
+                  key: p.path, n: p.views, label: <span className="font-mono text-xs">{p.path}</span>,
+                }))} />
+              </Card>
+            </div>
+          </div>
+
+          <div className="space-y-3 text-xs text-gray-500">
+            {stats.datacenters > 0 && (
+              <p>Centres de données (robots probables) : <b className="text-gray-300">{nf(stats.datacenters)}</b> · non comptés ci-dessus</p>
+            )}
+            <p>Lieu estimé d’après la connexion internet : la région est fiable, la ville peut correspondre à celle de l’opérateur.</p>
+            <CountMe />
+          </div>
         </div>
       )}
 
-      {/* Traffic Chart + Top Pages */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {/* Daily visits chart */}
-        <div className="min-w-0 lg:col-span-2 bg-[#111827] border border-[#1f2937] rounded-xl p-4 sm:p-5">
-          <h2 className="text-white font-bold text-sm mb-4">Visites par jour</h2>
-          <div className="relative" style={{ height: 200 }}>
-            {[0, 1, 2, 3].map(i => (
-              <div key={i} className="absolute left-0 right-0 border-t border-[#1a2332]" style={{ top: `${i * 33.33}%` }} />
-            ))}
-            <div className="absolute inset-0 flex items-end gap-[2px] px-1">
-              {dailyStats.map((day, i) => {
-                const pct = maxDaily > 0 ? (day.visits / maxDaily) * 100 : 0
-                return (
-                  <div key={i} className="flex-1 flex flex-col items-center">
-                    <div className="w-full flex justify-center" style={{ height: 175 }}>
-                      <div
-                        className="w-full max-w-[28px] rounded-t-md transition-all hover:brightness-125 cursor-default self-end"
-                        style={{ height: `${Math.max(pct, 2)}%`, background: 'linear-gradient(to top, #16a34a, #22c55e)' }}
-                        title={`${day.visits} visites`}
-                      />
-                    </div>
-                    {dailyStats.length <= 14 && (
-                      <span className="text-gray-600 text-[8px] mt-1">
-                        {new Date(day.date + 'T00:00:00').toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }).replace('.', '')}
-                      </span>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-        </div>
-
-        {/* Top Pages */}
-        <div className="min-w-0 bg-[#111827] border border-[#1f2937] rounded-xl p-4 sm:p-5">
-          <h2 className="text-white font-bold text-sm mb-3">Pages populaires</h2>
-          {topPages.length === 0 ? (
-            <p className="text-gray-500 text-sm py-6 text-center">Aucune donnee</p>
-          ) : (
-            <div className="space-y-2.5">
-              {topPages.slice(0, 10).map((page, i) => {
-                const maxV = topPages[0]?.views || 1
-                const w = Math.max((page.views / maxV) * 100, 5)
-                return (
-                  <div key={page.page_path}>
-                    <div className="flex items-center justify-between gap-2 mb-0.5">
-                      <div className="flex min-w-0 items-center gap-1.5">
-                        <span className="shrink-0 text-gray-600 text-[10px] w-4 text-right font-mono">{i + 1}</span>
-                        <span className="text-gray-300 text-xs truncate lg:max-w-[150px]">{page.page_path}</span>
-                      </div>
-                      <span className="shrink-0 text-white font-bold text-xs">{page.views}</span>
-                    </div>
-                    <div className="ml-5 h-1.5 bg-[#1a2332] rounded-full overflow-hidden">
-                      <div className="h-full rounded-full" style={{ width: `${w}%`, background: 'linear-gradient(to right, #16a34a, #22c55e)' }} />
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Most Viewed Products */}
-      <div className="bg-[#111827] border border-[#1f2937] rounded-xl p-4 sm:p-5">
-        <div className="flex items-center justify-between gap-2 mb-4">
-          <h2 className="text-white font-bold text-sm flex items-center gap-2">
-            <Package className="w-4 h-4 text-blue-400" /> Produits les plus vus
-          </h2>
-          <Link href="/admin/products" className="shrink-0 text-green-400 hover:text-green-300 text-xs">Voir les produits</Link>
-        </div>
-        {topProducts.length === 0 ? (
-          <p className="text-gray-500 text-sm py-6 text-center">Aucune vue de produit enregistree</p>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {topProducts.map((p, i) => (
-              <Link key={p.product_id} href={`/admin/products/${p.product_id}`}
-                className="flex items-center gap-3 p-3 rounded-lg bg-gray-800/30 hover:bg-gray-800/50 transition-colors group">
-                <div className="relative">
-                  <div className="w-12 h-12 rounded-lg overflow-hidden bg-gray-900 flex-shrink-0">
-                    {p.image_url && <img src={p.image_url} alt="" className="w-full h-full object-cover" />}
-                  </div>
-                  <span className="absolute -top-1 -left-1 w-5 h-5 rounded-full bg-green-500 text-black text-[10px] font-black flex items-center justify-center">
-                    {i + 1}
-                  </span>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-white text-xs font-medium truncate group-hover:text-green-400 transition-colors">{p.name}</p>
-                  <p className="text-gray-500 text-[10px]">{formatPrice(p.price)}</p>
-                  <div className="flex items-center gap-1 mt-0.5">
-                    <Eye className="w-3 h-3 text-green-400" />
-                    <span className="text-green-400 text-xs font-bold">{p.views}</span>
-                    <span className="text-gray-600 text-[10px]">vues</span>
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
-      </div>
+      {maker && <CampaignLinkBuilder onClose={() => setMaker(false)} />}
     </div>
+  )
+}
+
+function Campaigns({ stats, onCreate }: { stats: Stats; onCreate: () => void }) {
+  const rows = stats.campaigns
+  return (
+    <Card title="Campagnes" aside={
+      <button type="button" onClick={onCreate} className="min-h-10 text-xs font-semibold text-green-400 hover:text-green-300">Créer un lien</button>
+    }>
+      {!rows.length ? (
+        <Empty>Aucune campagne sur cette période. Créez un lien de campagne pour chaque pub ou publication : ses visites, paniers et commandes s’afficheront ici.</Empty>
+      ) : (
+        <div className="-mx-1 overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-[11px] uppercase tracking-wide text-gray-500">
+                <th className="font-medium px-1 pb-2">Campagne</th>
+                <th className="font-medium px-1 pb-2 text-right">Visiteurs</th>
+                <th className="font-medium px-1 pb-2 text-right">Paniers</th>
+                <th className="font-medium px-1 pb-2 text-right">Commandes</th>
+                <th className="font-medium px-1 pb-2 text-right hidden sm:table-cell">Conv.</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(r => (
+                <tr key={r.campaign + '|' + r.source} className="border-t border-gray-800">
+                  <td className="px-1 py-2 min-w-0">
+                    <p className="font-semibold text-gray-100 [overflow-wrap:anywhere]">{r.campaign}</p>
+                    <p className="text-xs text-gray-500">{sourceLabel(r.source)}</p>
+                  </td>
+                  <td className="px-1 py-2 text-right tabular-nums text-gray-200">{nf(r.visitors)}</td>
+                  <td className="px-1 py-2 text-right tabular-nums text-gray-200">{nf(r.carts)}</td>
+                  <td className="px-1 py-2 text-right tabular-nums text-gray-200">{nf(r.orders)}</td>
+                  <td className="px-1 py-2 text-right tabular-nums text-gray-400 hidden sm:table-cell">{r.visitors ? `${pct(r.orders, r.visitors)} %` : '–'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {stats.order_sources.length > 0 && (
+        <p className="mt-3 pt-3 border-t border-gray-800 text-xs text-gray-400 flex flex-wrap gap-x-3 gap-y-1">
+          <b className="text-gray-300">Commandes par provenance</b>
+          {stats.order_sources.map(o => (
+            <span key={o.source ?? '?'}>{o.source ? sourceLabel(o.source) : 'Avant le suivi'} <b className="text-gray-200">{nf(o.orders)}</b></span>
+          ))}
+        </p>
+      )}
+    </Card>
+  )
+}
+
+function Regions({ stats }: { stats: Stats }) {
+  const [open, setOpen] = useState<string | null>(null)
+  const [all, setAll] = useState(false)
+  const rows = stats.regions
+  const total = stats.totals.visitors
+  const max = Math.max(1, ...rows.map(r => r.n))
+  const shown = all ? rows : rows.slice(0, 5)
+  return (
+    <Card title="Régions">
+      {!rows.length ? <Empty /> : (
+        <ul className="space-y-1">
+          {shown.map(r => {
+            const key = `${r.country}|${r.region}`
+            const label = r.name ? `${r.name} · ${countryName(r.country)}` : countryName(r.country)
+            const isOpen = open === key
+            return (
+              <li key={key}>
+                <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : key)}
+                  className="w-full min-h-11 text-left py-1.5 group">
+                  <div className="flex items-baseline justify-between gap-3 text-sm">
+                    <span className="min-w-0 truncate text-gray-200 group-hover:text-white">
+                      {flag(r.country)} {label}
+                      <ChevronDown className={`inline w-3.5 h-3.5 ml-1 text-gray-500 transition-transform ${isOpen ? 'rotate-180' : ''}`} aria-hidden />
+                    </span>
+                    <span className="shrink-0 tabular-nums text-gray-300">{nf(r.n)}<span className="text-gray-500"> · {pct(r.n, total)} %</span></span>
+                  </div>
+                  <div className="mt-1 h-1.5 rounded-full bg-gray-800 overflow-hidden" aria-hidden>
+                    <div className="h-full rounded-full bg-green-500" style={{ width: `${Math.max(2, (r.n / max) * 100)}%` }} />
+                  </div>
+                </button>
+                {isOpen && (
+                  <ul className="mb-2 ml-3 pl-3 border-l border-gray-800 space-y-1 text-xs">
+                    {r.cities.map(c => (
+                      <li key={c.city ?? '?'} className="flex justify-between gap-3 text-gray-400">
+                        <span className="truncate">{c.city ?? 'Ville inconnue'}</span>
+                        <span className="tabular-nums">{nf(c.n)} visiteur{c.n > 1 ? 's' : ''}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {rows.length > 5 && (
+        <button type="button" onClick={() => setAll(a => !a)} className="mt-2 min-h-10 text-xs font-semibold text-green-400 hover:text-green-300">
+          {all ? 'Voir moins' : `Voir tout (${rows.length})`}
+        </button>
+      )}
+    </Card>
+  )
+}
+
+/** « Compter mes visites de la boutique » : retire (ou remet) le cookie de l'appareil de l'équipe. */
+function CountMe() {
+  // Rendu seulement côté navigateur (dans le bloc chargé après les statistiques) : document est disponible.
+  const [on, setOn] = useState(() => countsMe())
+  return (
+    <label className="inline-flex items-center gap-3 min-h-11 cursor-pointer text-gray-300">
+      <input type="checkbox" checked={on} onChange={e => { setCountMe(e.target.checked); setOn(e.target.checked) }}
+        className="w-5 h-5 accent-green-500" />
+      Compter mes visites de la boutique sur cet appareil
+    </label>
   )
 }

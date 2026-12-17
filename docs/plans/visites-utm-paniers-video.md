@@ -502,5 +502,33 @@ Les directions ci-dessous sont un point de départ. Les ajuster si les vraies ph
     5. Khalidou regarde si des variables `NEXT_PUBLIC_TWILIO_*` existent dans Vercel et les supprime. Si un vrai jeton y était, il le change chez Twilio.
 - [ ] Lot 1 — visites, provenance, campagnes, régions
 - [ ] Lot 2 — paniers
+  - 17 déc. : **Lots 1 et 2 codés ensemble** sur la branche `visites-campagnes-paniers`, partie de `securite-commandes` (commit local, pas poussé, rien en prod).
+  - **Décisions prises** (petits détails techniques, à dire à Khalidou) :
+    - **Pas de `TRACK_SECRET`.** `track()`, `admin_stats()`, `admin_carts()` et `create_order()` ne sont exécutables que par `service_role`. Seules les routes Next.js les appellent (`/api/track`, `/api/admin/stats`, `/api/admin/carts`, `/api/orders`) : rien à générer ni à poser, et la clé publique ne peut rien appeler. C'est la variante « route » du plan, plus simple et plus sûre que le secret partagé.
+    - **Historique** :
+      - copie de `page_visits` (6 977 lignes) et des vues de fiches de `product_views` (1 993, sans les doublons à 5 s) ;
+      - écartés : robots, visites de développement (référent localhost), doublons ;
+      - provenance déduite du référent (`l.wl.co` = WhatsApp, ancien domaine `kapital-stores.shop` = direct) ;
+      - la colonne `location` (une ville) est gardée quand le pays est sûr (ville du Sénégal connue → Sénégal et région ; ville de centre de données) ;
+      - l'historique n'est pas touché par la rétention de 90 jours. Dans Statistiques → « Période », on peut remonter jusqu'au 1er juillet 2025 (92 jours au plus par période).
+    - Partage : Facebook, X et WhatsApp reçoivent `utm_source=<réseau>&utm_medium=social&utm_campaign=partage` ; « Copier le lien » ne change pas.
+    - Le bouton « Revenir en haut » existait déjà dans l'admin (`ScrollToTop` est dans le layout racine) : rien ajouté.
+  - **Constat : `page_visits` expose des IP.** 6 448 lignes ont une adresse IP, et la politique SELECT « user_id IS NULL » les rend lisibles par n'importe qui avec la clé publique, comme les villes et les user-agents. Le SQL `db/visites-campagnes-paniers-2-fermeture.sql` ferme ces deux tables après la mise en ligne (lignes gardées). Effacer les IP existantes serait une modification de données : à décider par Khalidou.
+  - Fichiers :
+    - SQL : `db/visites-campagnes-paniers.sql` (rejouable, après l'étape 1 du Lot 0) et `db/visites-campagnes-paniers-2-fermeture.sql` (après la vérification en prod) ;
+    - navigateur : `src/lib/track.ts`, `src/lib/source.ts`, `src/lib/equipe.ts` ;
+    - route : `src/app/api/track` ;
+    - admin : `/admin/analytics` (refonte), `/admin/paniers` (nouveau), « Lien de campagne » (Statistiques et fiche produit de l'admin), cookie `ks_equipe` et interrupteur « Compter mes visites ».
+    - `src/lib/analytics.ts` est supprimé.
+  - Tests :
+    - `npm run test:db` : 112 tests OK. Les SQL des Lots 0, 1 et 2 sont joués deux fois. Vérifié : historique, anon sans aucun droit, faux prix de panier ignoré, panier « commandé » par `create_order`, robots et centres de données à part, aucune IP stockée, fermeture des anciennes tables.
+    - `npm test` : 22 tests OK (provenance, campagne, relais `/api/track`, période, commande).
+    - `tsc` OK, build OK, lint sans rien de nouveau.
+    - Captures 390 et 1440 px de Statistiques, Paniers et Lien de campagne, avec des données factices, regardées. Le cookie de l'équipe est bien posé à l'ouverture de l'admin.
+  - Mise en ligne, avec l'accord de Khalidou, après le Lot 0 :
+    1. SQL `visites-campagnes-paniers.sql` ;
+    2. site ;
+    3. visite `?utm_source=instagram&utm_campaign=test` en navigation privée par Khalidou ;
+    4. SQL de fermeture.
 - [ ] Lot 3a — prototypes vidéo T1 / T2 / T3
 - [ ] Lot 3b — intégration vidéo (après choix)

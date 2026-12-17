@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rejoue le Lot 0 sur un Postgres jetable (créé dans un dossier temporaire, effacé à la fin).
+# Rejoue les Lots 0, 1 et 2 sur un Postgres jetable (créé dans un dossier temporaire, effacé à la fin).
 # Usage : db/tests/run.sh   (Postgres 16 installé ; lancé en root, le serveur tourne sous l'utilisateur postgres)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -25,8 +25,16 @@ done
 "${PSQL[@]}" -v phase=creation -f "$HERE/securite-commandes.test.sql" 2>&1 | sed 's/^psql:[^ ]* NOTICE:  /  /'
 
 for run in 1 2; do
-  echo "3.$run. Étape 2 (fermeture), passage $run"
+  echo "3.$run. Lots 1-2 (visites, campagnes, paniers, historique), passage $run"
+  "${PSQL[@]}" -f "$DB/visites-campagnes-paniers.sql"
+done
+"${PSQL[@]}" -v phase=creation -f "$HERE/visites-campagnes-paniers.test.sql" 2>&1 | sed 's/^psql:[^ ]* NOTICE:  /  /'
+
+for run in 1 2; do
+  echo "4.$run. Fermetures (Lot 0 étape 2, puis anciennes tables de suivi), passage $run"
   "${PSQL[@]}" -f "$DB/securite-commandes-2-fermeture.sql" | sed 's/^/   /'
+  "${PSQL[@]}" -f "$DB/visites-campagnes-paniers-2-fermeture.sql" | sed 's/^/   /'
 done
 "${PSQL[@]}" -v phase=fermeture -f "$HERE/securite-commandes.test.sql" 2>&1 | sed 's/^psql:[^ ]* NOTICE:  /  /'
-echo "Tous les tests du Lot 0 sont passés."
+"${PSQL[@]}" -v phase=fermeture -f "$HERE/visites-campagnes-paniers.test.sql" 2>&1 | sed 's/^psql:[^ ]* NOTICE:  /  /'
+echo "Tous les tests SQL sont passés."

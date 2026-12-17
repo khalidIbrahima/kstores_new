@@ -49,6 +49,14 @@ test('parseCheckout: customer fields', () => {
   assert.equal(bad.ok && bad.value.geo, null)
 })
 
+test('parseCheckout: statistics fields are cleaned, never required', () => {
+  const r = parseCheckout({ ...base, source: 'Mon Site!!', campaign: 'Noël', cart: 'x' })
+  assert.equal(r.ok, true)
+  if (r.ok) assert.deepEqual([r.value.source, r.value.campaign, r.value.cart], ['monsite', null, null])
+  const r2 = parseCheckout({ ...base, source: 'instagram', campaign: 'noel-2026', cart: P1 })
+  if (r2.ok) assert.deepEqual([r2.value.source, r2.value.campaign, r2.value.cart], ['instagram', 'noel-2026', P1])
+})
+
 test('samePhone: Senegalese formats match, other numbers do not', () => {
   assert.equal(samePhone('+221 77 123 45 67', '771234567'), true)
   assert.equal(samePhone('00221771234567', '77-123-45-67'), true)

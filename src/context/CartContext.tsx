@@ -1,7 +1,8 @@
 'use client'
 
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
+import { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react'
 import { Product, CartItem } from '@/lib/types'
+import { track, trackCart } from '@/lib/track'
 
 interface CartContextType {
   items: CartItem[]
@@ -25,11 +26,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  // Suivi anonyme du panier : seulement après un geste du client (pas au chargement depuis le stockage).
+  const changedByUser = useRef(false)
   useEffect(() => {
     localStorage.setItem('technova-cart', JSON.stringify(items))
+    if (changedByUser.current) {
+      changedByUser.current = false
+      trackCart(items.map(i => ({ product_id: i.product.id, qty: i.quantity })))
+    }
   }, [items])
 
   const addToCart = (product: Product, quantity = 1) => {
+    changedByUser.current = true
+    track('cart', product.id)
     setItems(prev => {
       const existing = prev.find(i => i.product.id === product.id)
       if (existing) {
@@ -44,6 +53,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }
 
   const removeFromCart = (productId: string) => {
+    changedByUser.current = true
     setItems(prev => prev.filter(i => i.product.id !== productId))
   }
 
@@ -52,6 +62,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       removeFromCart(productId)
       return
     }
+    changedByUser.current = true
     setItems(prev =>
       prev.map(i =>
         i.product.id === productId ? { ...i, quantity } : i
@@ -59,7 +70,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     )
   }
 
-  const clearCart = () => setItems([])
+  const clearCart = () => { changedByUser.current = true; setItems([]) }
 
   const totalItems = items.reduce((acc, i) => acc + i.quantity, 0)
 

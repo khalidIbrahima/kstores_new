@@ -13,7 +13,7 @@ import ProductCard from '@/components/ProductCard'
 import ProductReviews from '@/components/ProductReviews'
 import ProductVariantSelector from '@/components/ProductVariantSelector'
 import SocialShareButtons from '@/components/SocialShareButtons'
-import { trackProductView } from '@/lib/analytics'
+import { track } from '@/lib/track'
 
 export default function ProductDetailClient({
   product,
@@ -36,9 +36,9 @@ export default function ProductDetailClient({
   const [reviewsExpanded, setReviewsExpanded] = useState(false)
   const liked = isFavorite(product.id)
 
-  // Track product view on mount
+  // Page vue d'une fiche : envoyée avec l'id du produit (AnalyticsTracker laisse ces pages à la fiche).
   useEffect(() => {
-    trackProductView(product.id)
+    track('view', product.id)
   }, [product.id])
 
   const hasPromo = product.promotion_active && product.promotion_percentage && product.old_price && product.old_price > product.price

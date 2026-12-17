@@ -12,10 +12,11 @@ import { formatPrice } from '@/lib/utils'
 import {
   ArrowLeft, Loader2, ExternalLink, Copy, Check, Trash2,
   Eye, EyeOff, Tag, Package, BarChart3, Star, Calendar,
-  ShoppingCart, Edit3, Instagram
+  ShoppingCart, Edit3, Instagram, Link2
 } from 'lucide-react'
 import ProductForm, { ProductFormData } from '@/components/admin/ProductForm'
 import InstagramVisualModal from '@/components/admin/InstagramVisualModal'
+import CampaignLinkBuilder from '@/components/admin/stats/CampaignLinkBuilder'
 import type { VisualProduct } from '@/lib/instagram-visual'
 import type { Variant } from '@/components/admin/ProductVariantsManager'
 
@@ -52,6 +53,7 @@ export default function EditProduct({ params }: { params: Promise<{ id: string }
   const [orderCount, setOrderCount] = useState(0)
   const [selectedImage, setSelectedImage] = useState(0)
   const [showVisual, setShowVisual] = useState(false)
+  const [showLink, setShowLink] = useState(false)
   const visualProduct = useMemo<VisualProduct | null>(() => {
     if (!product) return null
     const promo = !!(product.promotion_active && product.promotion_percentage && product.old_price && product.old_price > product.price)
@@ -363,6 +365,12 @@ export default function EditProduct({ params }: { params: Promise<{ id: string }
             <Instagram className="w-3.5 h-3.5" /> Visuel Instagram
           </button>
           <button
+            onClick={() => setShowLink(true)}
+            className="flex items-center gap-1.5 px-3 py-2.5 sm:py-2 text-xs sm:text-sm text-gray-300 hover:text-white border border-gray-700 hover:border-gray-500 rounded-lg transition-colors"
+          >
+            <Link2 className="w-3.5 h-3.5" /> Lien de campagne
+          </button>
+          <button
             onClick={handleClone}
             disabled={cloning}
             className="flex items-center gap-1.5 px-3 py-2.5 sm:py-2 text-xs sm:text-sm text-purple-400 border border-purple-500/30 hover:border-purple-500/50 rounded-lg transition-colors disabled:opacity-50"
@@ -550,6 +558,9 @@ export default function EditProduct({ params }: { params: Promise<{ id: string }
 
       {showVisual && visualProduct && (
         <InstagramVisualModal product={visualProduct} onClose={() => setShowVisual(false)} />
+      )}
+      {showLink && product && (
+        <CampaignLinkBuilder product={{ id: product.id, name: product.name, slug: product.slug }} onClose={() => setShowLink(false)} />
       )}
     </div>
   )

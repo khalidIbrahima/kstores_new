@@ -3,11 +3,13 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useAuth } from '@/context/AuthContext'
+import { markTeam } from '@/lib/equipe'
 import { useEffect, useState } from 'react'
 import {
   LayoutDashboard,
   Package,
   ShoppingCart,
+  ShoppingBag,
   FolderOpen,
   Users,
   Settings,
@@ -31,6 +33,7 @@ import { AdminInstallIconButton, AdminInstallMenuItem } from '@/components/pwa/I
 const sidebarLinks = [
   { label: 'Dashboard', href: '/admin', icon: LayoutDashboard },
   { label: 'Statistiques', href: '/admin/analytics', icon: BarChart3 },
+  { label: 'Paniers', href: '/admin/paniers', icon: ShoppingBag },
   { label: 'Produits', href: '/admin/products', icon: Package },
   { label: 'Inventaire', href: '/admin/inventory', icon: Boxes },
   { label: 'Commandes', href: '/admin/orders', icon: ShoppingCart },
@@ -57,6 +60,11 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 
   // While auth is loading, show spinner — NEVER show "Accès refusé"
   // Once loading is done, if user is not admin, silently redirect to home
+  // Appareil de l'équipe : ses visites de la boutique ne sont pas comptées (cookie ks_equipe, src/lib/equipe.ts).
+  useEffect(() => {
+    if (!loading && isAdmin) markTeam()
+  }, [loading, isAdmin])
+
   useEffect(() => {
     if (!loading && !isAdmin) {
       router.replace('/')
