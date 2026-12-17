@@ -494,8 +494,10 @@ Les directions ci-dessous sont un point de départ. Les ajuster si les vraies ph
     - lint : 14 erreurs et 31 avertissements, tous déjà présents sur `main` ;
     - captures 390 et 1440 px (paiement, erreur, succès, suivi, détail) regardées.
   - Parcours complet non testé en local : ni Supabase ni Google ne sont joignables depuis l'espace de travail. Ce sera la commande de test de Khalidou.
+  - 17 déc. : branches `securite-commandes`, `visites-campagnes-paniers` et `video-motion` **poussées sur GitHub** avec l'accord de Khalidou (pas fusionnées, rien déployé).
+  - 17 déc. : **SQL étape 1 appliqué en prod** avec l'accord de Khalidou (migration `securite_commandes_1_create_order`). Avant : aucune fonction `create_order` ni `find_orders`. Après : les deux existent, SECURITY DEFINER, `search_path` vide, exécutables par `service_role` seulement (anon et authenticated : non). Le site actuel ne les appelle pas encore : rien ne change pour les clients.
   - **Prochaines étapes, chacune avec l'accord de Khalidou** :
-    1. SQL étape 1 en prod (additif) ;
+    1. ~~SQL étape 1 en prod (additif)~~ fait le 17 déc. ;
     2. déployer ;
     3. commande de test et connexion par Khalidou ;
     4. SQL étape 2 ;
@@ -555,5 +557,5 @@ Les directions ci-dessous sont un point de départ. Les ajuster si les vraies ph
     - **T4 Mosaïque** : grille 6×7 dont les cases se retournent sur les photos, une caractéristique par bandeau, les cases deviennent un panneau vert pour le prix, tampon −10 %. 112,5 BPM, 14,93 s, musique du T2 ;
     - **T5 Ticket** : photo en haut, un ticket s'imprime ligne par ligne (caractéristiques, prix barré, réduction, total), tampon −10 %. Volontairement sans numéro ni mention de paiement : ce n'est pas un reçu. 100 BPM, 14,4 s, musique du T1.
     - 6 MP4 (dock et micro) : H.264 1080×1920, 30 i/s, AAC, 1,8 à 3,7 Mo ; −14,0 à −14,1 LUFS ; crête −1,2 à −1,7 dBFS. Planches regardées, zones sûres respectées. Commit local `5b62516` sur `video-motion`.
-    - **En attente** : quelles pistes garder parmi T1, T2, T3, T4, T5.
+    - 17 déc. : **Khalidou garde les 5 pistes** (T1 à T5) pour le bouton « Vidéo » de la fiche produit. Suite : Lot 3b.
 - [ ] Lot 3b — intégration vidéo (après choix)
