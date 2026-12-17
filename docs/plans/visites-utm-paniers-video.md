@@ -531,4 +531,23 @@ Les directions ci-dessous sont un point de départ. Les ajuster si les vraies ph
     3. visite `?utm_source=instagram&utm_campaign=test` en navigation privée par Khalidou ;
     4. SQL de fermeture.
 - [ ] Lot 3a — prototypes vidéo T1 / T2 / T3
+  - 17 déc. : **prototypes faits** sur la branche `video-motion` (partie de `main`, commit local, rien en prod). **En attente du choix de Khalidou.**
+  - Produits : Docking Station Blueendless et Microphone MAONO AU-A04, tous les deux en promotion (−10 %). Photos d'Alibaba (720 px) téléchargées après l'ouverture du réseau ; elles ne sont pas dans le dépôt.
+  - Constats sur les données :
+    - `properties` est vide pour tous les produits actifs : les caractéristiques des prototypes viennent de la description. À l'intégration, l'admin les choisira ou les corrigera, avec 3 ou 4 lignes préremplies depuis la description.
+    - Aucune date de fin de promotion n'est remplie.
+    - Les photos du fournisseur portent du texte en anglais. Seule une photo par produit le montre seul sur fond blanc : elle sert de « héros ».
+    - Les photos du dock (station à nombreux ports) ne correspondent pas à sa description (hub MST double DisplayPort).
+    - Le CDN d'Alibaba renvoie `Access-Control-Allow-Origin: *` : les photos pourront être dessinées dans le canevas de l'admin sans proxy.
+  - Moteur : `src/motion/` (ease, film, layout et assets repris de Kodda ; draw, piece et load adaptés). Il ajoute un détourage des photos à fond blanc, un masque du produit (pour poser les cotes dessus), le logo dessiné depuis `public/logo.svg` et la police Archivo du site.
+  - Les 3 directions (`src/motion/protos/t1.ts`, `t2.ts`, `t3.ts`) :
+    - **T1 Fiche technique** : 100 BPM, 14,4 s, mi mineur (Rhodes, guitare claire en arpège, vibraphone sur chaque cote) ;
+    - **T2 Drop rythmé** : 112,5 BPM, 14,93 s, amapiano léger. Même ossature que la musique « Rythmé » de Kodda, que Khalidou avait validée, transposée en do mineur ;
+    - **T3 Unboxing** : 96 BPM, 13,75 s, fa majeur (marimba, guitare nylon, flûte, célesta, bois quand la boîte saute).
+  - Musique : `scripts/motion/compose.py` (MIDI), `mix.py` (FluidR3_GM, −14 LUFS) et `music_check.py`. Partitions : 0 problème sur les 3 ; justesse des échantillons : 10,8 cents au plus ; graves sous les médiums.
+  - Vidéos (6 MP4, non versionnées) :
+    - H.264 1080×1920, 30 i/s, AAC, 1,7 à 4,6 Mo ;
+    - −14,0 à −14,1 LUFS ; crête −1,2 à −1,7 dBFS après AAC (T2 refait avec un plafond plus bas : il dépassait 0 dBFS) ;
+    - planches de 8 images clés regardées ; zones sûres des Reels respectées.
+  - Limites : léger halo blanc au détourage quand la photo a des ombres claires (dock) ; gros plans du T2 un peu doux (photos de 720 px) ; texte en anglais des photos du fournisseur.
 - [ ] Lot 3b — intégration vidéo (après choix)
