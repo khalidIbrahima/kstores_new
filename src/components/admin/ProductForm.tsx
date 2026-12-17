@@ -9,7 +9,8 @@ import {
 import { supabase } from '@/lib/supabase'
 import { adminFetch } from '@/lib/admin-fetch'
 import { Category } from '@/lib/types'
-import { formatPrice, getDiscountedPrice } from '@/lib/utils'
+import { formatPrice } from '@/lib/utils'
+import { discounted, promoOf } from '@/lib/promo'
 import ProductVariantsManager, { Variant } from '@/components/admin/ProductVariantsManager'
 
 export interface ProductFormData {
@@ -156,14 +157,34 @@ export default function ProductForm({ initialData, onSubmit, submitLabel, onCanc
     setForm(prev => ({ ...prev, [field]: value }))
   }
 
-  const promoPrice = form.promotion_active && form.price && form.promotion_percentage
-    ? getDiscountedPrice(Number(form.price), Number(form.promotion_percentage))
-    : null
+  // « Prix » = prix normal ; la base calcule le prix remisé (arrondi au franc) quand la promo est activée.
+  const pctNum = Number(form.promotion_percentage)
+  const pctOk = Number.isInteger(pctNum) && pctNum >= 1 && pctNum <= 99
+  const promoPrice = form.promotion_active && form.price && pctOk ? discounted(Number(form.price), pctNum) : null
+  const promoState = promoPrice != null ? promoOf({
+    price: promoPrice, old_price: Number(form.price), promotion_active: true, promotion_percentage: pctNum,
+    promotion_start_date: form.promotion_start_date || null, promotion_end_date: form.promotion_end_date || null,
+  }) : null
+  const fmtDate = (d: Date) => d.toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
+  const [promoError, setPromoError] = useState('')
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    let data = form
+    if (form.promotion_active) {
+      // Mêmes règles que la base (check_promotion_*) : pourcentage 1–99, début et fin ensemble, début avant fin.
+      if (!pctOk) { setPromoError('Indiquez un pourcentage entre 1 et 99.'); return }
+      let start = form.promotion_start_date
+      const end = form.promotion_end_date
+      if (start && !end) { setPromoError('Indiquez aussi une date de fin.'); return }
+      // Fin seule : la promo commence tout de suite (heure de Dakar = UTC).
+      if (end && !start) start = new Date().toISOString().slice(0, 16)
+      if (end && start >= end) { setPromoError('La fin doit être après le début.'); return }
+      data = { ...form, promotion_start_date: start }
+    }
+    setPromoError('')
     setSaving(true)
-    try { await onSubmit(form) } catch { setSaving(false) }
+    try { await onSubmit(data) } catch { setSaving(false) }
   }
 
   return (
@@ -211,7 +232,7 @@ export default function ProductForm({ initialData, onSubmit, submitLabel, onCanc
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs text-gray-400 mb-1">Prix (FCFA) *</label>
+                <label className="block text-xs text-gray-400 mb-1">{form.promotion_active ? 'Prix normal (FCFA) *' : 'Prix (FCFA) *'}</label>
                 <input type="number" value={form.price} onChange={e => update('price', e.target.value)}
                   required min={0} step="0.01"
                   className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2.5 text-white text-base sm:text-sm outline-none focus:border-green-500" />
@@ -275,7 +296,15 @@ export default function ProductForm({ initialData, onSubmit, submitLabel, onCanc
                       className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-base sm:text-sm outline-none focus:border-green-500" />
                   </div>
                 </div>
-                <p className="text-gray-600 text-xs flex items-center gap-1"><Info className="w-3 h-3" /> Dates vides = promo permanente</p>
+                {promoState && (
+                  <p className={`text-xs ${promoState.state === 'live' ? 'text-green-400' : 'text-orange-400'}`}>
+                    {promoState.state === 'live' && (promoState.end ? `En cours jusqu’au ${fmtDate(promoState.end)}` : 'En cours, sans date de fin')}
+                    {promoState.state === 'scheduled' && promoState.start && `Programmée : commence le ${fmtDate(promoState.start)}. D’ici là, prix normal.`}
+                    {promoState.state === 'ended' && promoState.end && `Terminée le ${fmtDate(promoState.end)} : prix normal affiché et facturé.`}
+                  </p>
+                )}
+                {promoError && <p role="alert" className="text-xs text-red-400">{promoError}</p>}
+                <p className="text-gray-600 text-xs flex items-start gap-1"><Info className="w-3 h-3 mt-0.5 shrink-0" /> Heure de Dakar. Sans dates : la promo dure jusqu’à ce que vous la coupiez. Fin seule : elle commence tout de suite. Hors de ses dates, le prix normal est affiché et facturé.</p>
               </div>
             )}
           </div>

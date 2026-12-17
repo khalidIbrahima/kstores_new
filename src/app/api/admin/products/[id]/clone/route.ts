@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { basePrice } from '@/lib/promo'
 import { createClient } from '@supabase/supabase-js'
 import { requireAdmin, adminGuardResponse } from '@/lib/admin-auth'
 
@@ -37,7 +38,8 @@ export async function POST(
       .insert({
         name: `${src.name} (Clone)`,
         description: src.description,
-        price: src.price,
+        // Prix normal : pendant une promo, price est le prix remisé et old_price le prix normal (le clone n'a pas de promo).
+        price: basePrice(src),
         image_url: src.image_url,
         image_url1: src.image_url1,
         image_url2: src.image_url2,

@@ -1,5 +1,6 @@
 /* D'une fiche produit du site vers les données de la vidéo (fonctions pures, testées). */
 import type { Source, VideoPrice } from './piece'
+import { promoOf } from '../lib/promo.ts' // extension : lu aussi par node --test
 
 /** Champs de la fiche utilisés par la vidéo (sous-ensemble de Product, src/lib/types.ts). */
 export type ProductLike = {
@@ -8,6 +9,7 @@ export type ProductLike = {
   old_price?: number | null
   promotion_active?: boolean | null
   promotion_percentage?: number | null
+  promotion_start_date?: string | null
   promotion_end_date?: string | null
   image_url?: string | null
   image_url1?: string | null
@@ -16,16 +18,14 @@ export type ProductLike = {
   image_url4?: string | null
 }
 
-/** Prix de la vidéo, avec la même règle que la boutique (ProductCard, fiche produit) : une promotion n'est montrée
-    que si elle est active, avec un pourcentage et un ancien prix supérieur au prix. Jamais de faux prix barré.
-    « Jusqu'au … » seulement si la date de fin est à venir. */
+/** Prix de la vidéo : la règle de la boutique (src/lib/promo.ts). Prix barré seulement si la promo est en cours
+    (dates comprises) ; « Jusqu'au … » si elle a une date de fin. Jamais de faux prix barré. */
 export function videoPrice(p: ProductLike, now = new Date()): VideoPrice | null {
-  if (!(p.price > 0)) return null
-  const promo = !!(p.promotion_active && p.promotion_percentage && p.old_price && p.old_price > p.price)
-  if (!promo) return { now: p.price }
-  const end = p.promotion_end_date ? new Date(p.promotion_end_date) : null
-  const until = end && !isNaN(+end) && end > now ? p.promotion_end_date!.slice(0, 10) : null
-  return { now: p.price, was: p.old_price!, pct: p.promotion_percentage!, until }
+  const promo = promoOf(p, now)
+  if (!(promo.price > 0)) return null
+  if (promo.state !== 'live') return { now: promo.price }
+  const until = promo.end ? promo.end.toISOString().slice(0, 10) : null
+  return { now: promo.price, was: promo.was!, pct: promo.pct!, until }
 }
 
 /** Photos de la fiche, dans l'ordre, sans doublon ni vide (5 au plus). */

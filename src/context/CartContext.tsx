@@ -3,6 +3,8 @@
 import { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react'
 import { Product, CartItem } from '@/lib/types'
 import { track, trackCart } from '@/lib/track'
+import { shopPrice } from '@/lib/promo'
+import { supabase } from '@/lib/supabase'
 
 interface CartContextType {
   items: CartItem[]
@@ -21,9 +23,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const saved = localStorage.getItem('technova-cart')
-    if (saved) {
-      try { setItems(JSON.parse(saved)) } catch {}
-    }
+    if (!saved) return
+    let stored: CartItem[] = []
+    try { stored = JSON.parse(saved) } catch { return }
+    setItems(stored)
+    // Les fiches gardées dans le navigateur peuvent dater (prix, promo) : on les remplace par celles du moment.
+    const ids = stored.map(i => i.product?.id).filter(Boolean)
+    if (!ids.length) return
+    supabase.from('products').select('*').in('id', ids).then(({ data }) => {
+      if (!data?.length) return
+      const fresh = new Map((data as Product[]).map(p => [p.id, p]))
+      setItems(prev => prev.map(i => fresh.has(i.product.id) ? { ...i, product: { ...i.product, ...fresh.get(i.product.id)! } } : i))
+    })
   }, [])
 
   // Suivi anonyme du panier : seulement après un geste du client (pas au chargement depuis le stockage).
@@ -74,7 +85,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const totalItems = items.reduce((acc, i) => acc + i.quantity, 0)
 
-  const subtotal = items.reduce((acc, i) => acc + i.product.price * i.quantity, 0)
+  // Prix payé maintenant (promo comprise si elle est dans ses dates), comme le calcule la commande.
+  const subtotal = items.reduce((acc, i) => acc + shopPrice(i.product) * i.quantity, 0)
 
   return (
     <CartContext.Provider value={{ items, addToCart, removeFromCart, updateQuantity, clearCart, totalItems, subtotal }}>

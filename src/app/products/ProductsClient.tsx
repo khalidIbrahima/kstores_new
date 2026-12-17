@@ -6,6 +6,8 @@ import { Product, Category } from '@/lib/types'
 import ProductCard from '@/components/ProductCard'
 import Pagination from '@/components/Pagination'
 import { LayoutGrid, List, SlidersHorizontal, X } from 'lucide-react'
+import { formatPrice } from '@/lib/utils'
+import { promoOf, shopPrice } from '@/lib/promo'
 
 type SortOption = 'newest' | 'price-asc' | 'price-desc' | 'popular'
 
@@ -43,18 +45,18 @@ export default function ProductsClient({
       result = result.filter(p => p.categories?.slug === selectedCategory)
     }
 
-    result = result.filter(p => p.price >= priceRange[0] && p.price <= priceRange[1])
+    result = result.filter(p => shopPrice(p) >= priceRange[0] && shopPrice(p) <= priceRange[1])
 
     if (promoOnly) {
-      result = result.filter(p => p.promotion_active)
+      result = result.filter(p => promoOf(p).state === 'live')
     }
 
     switch (sortBy) {
       case 'price-asc':
-        result.sort((a, b) => a.price - b.price)
+        result.sort((a, b) => shopPrice(a) - shopPrice(b))
         break
       case 'price-desc':
-        result.sort((a, b) => b.price - a.price)
+        result.sort((a, b) => shopPrice(b) - shopPrice(a))
         break
       case 'newest':
         result.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
@@ -265,10 +267,9 @@ export default function ProductsClient({
 }
 
 function ListProductCard({ product }: { product: Product }) {
-  const hasPromo = product.promotion_active && product.promotion_percentage
-  const finalPrice = hasPromo
-    ? Math.round(product.price * (1 - (product.promotion_percentage || 0) / 100))
-    : product.price
+  // Prix déjà remisé en base (price) : ne pas réappliquer le pourcentage.
+  const promo = promoOf(product)
+  const hasPromo = promo.state === 'live'
 
   return (
     <div className="flex gap-4 bg-[#111827] border border-gray-800 rounded-xl p-4 hover:border-green-500/30 transition-all">
@@ -291,11 +292,11 @@ function ListProductCard({ product }: { product: Product }) {
         <div className="flex items-center justify-between mt-2">
           <div>
             <span className="text-green-400 font-bold text-xl">
-              {finalPrice.toLocaleString('fr-FR')} XOF
+              {formatPrice(promo.price)}
             </span>
             {hasPromo && (
               <span className="text-gray-500 text-sm line-through ml-2">
-                {product.price.toLocaleString('fr-FR')} XOF
+                {formatPrice(promo.was)}
               </span>
             )}
           </div>

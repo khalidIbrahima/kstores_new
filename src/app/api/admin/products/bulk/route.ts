@@ -53,6 +53,10 @@ export async function POST(req: NextRequest) {
     if (Object.keys(filtered).length === 0) {
       return NextResponse.json({ error: 'No bulk-patchable fields provided' }, { status: 400 })
     }
+    // Une promo s'active depuis la fiche (pourcentage et dates) ; en masse, on peut seulement la couper.
+    if ('promotion_active' in filtered && filtered.promotion_active !== false) {
+      return NextResponse.json({ error: 'promotion_active: only false is allowed in bulk' }, { status: 400 })
+    }
 
     const { error } = await supabase.from('products').update(filtered).in('id', idList)
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })

@@ -4,6 +4,7 @@ import ProductDetailClient from './ProductDetailClient'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { SITE_URL, sharePreviewImage } from '@/lib/site'
+import { shopPrice } from '@/lib/promo'
 
 export const revalidate = 60
 
@@ -52,7 +53,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const product = await getProduct(slug)
   if (!product) return { title: 'Produit introuvable' }
 
-  const price = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'XOF', maximumFractionDigits: 0 }).format(product.price)
+  const price = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'XOF', maximumFractionDigits: 0 }).format(shopPrice(product))
   const title = `${product.name} - ${price} | Kapital Stores`
   const description = product.description?.slice(0, 160) || `Achetez ${product.name} sur Kapital Stores. Livraison rapide a Dakar.`
 

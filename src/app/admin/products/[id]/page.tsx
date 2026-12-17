@@ -15,6 +15,7 @@ import {
   ShoppingCart, Edit3, Instagram, Link2, Clapperboard
 } from 'lucide-react'
 import dynamic from 'next/dynamic'
+import { basePrice, promoOf } from '@/lib/promo'
 import ProductForm, { ProductFormData } from '@/components/admin/ProductForm'
 import InstagramVisualModal from '@/components/admin/InstagramVisualModal'
 import CampaignLinkBuilder from '@/components/admin/stats/CampaignLinkBuilder'
@@ -61,12 +62,12 @@ export default function EditProduct({ params }: { params: Promise<{ id: string }
   const [showVideo, setShowVideo] = useState(false)
   const visualProduct = useMemo<VisualProduct | null>(() => {
     if (!product) return null
-    const promo = !!(product.promotion_active && product.promotion_percentage && product.old_price && product.old_price > product.price)
+    const promo = promoOf(product)
     return {
       name: product.name,
-      price: product.price,
-      oldPrice: promo ? product.old_price : null,
-      promoPercentage: promo ? product.promotion_percentage : null,
+      price: promo.price,
+      oldPrice: promo.was,
+      promoPercentage: promo.state === 'live' ? promo.pct : null,
       imageUrl: product.image_url || null,
       categoryName: product.categories?.name ?? null,
     }
@@ -87,7 +88,7 @@ export default function EditProduct({ params }: { params: Promise<{ id: string }
         setInitialData({
           name: p.name,
           description: p.description || '',
-          price: String(p.price),
+          price: String(basePrice(p)), // prix normal (old_price pendant une promo)
           image_url: p.image_url,
           image_url1: p.image_url1 || '',
           image_url2: p.image_url2 || '',
@@ -137,6 +138,9 @@ export default function EditProduct({ params }: { params: Promise<{ id: string }
         name: form.name,
         description: form.description || null,
         price: Number(form.price),
+        // Prix normal envoyé aussi dans old_price quand une promo est ou était active : la base en déduit le prix remisé,
+        // ou le remet en prix de vente à la désactivation. Sans promo : old_price vidé.
+        old_price: form.promotion_active || product?.promotion_active ? Number(form.price) : null,
         image_url: form.image_url,
         image_url1: form.image_url1 || null,
         image_url2: form.image_url2 || null,
@@ -310,7 +314,9 @@ export default function EditProduct({ params }: { params: Promise<{ id: string }
 
   const images = [product.image_url, product.image_url1, product.image_url2, product.image_url3, product.image_url4].filter(Boolean) as string[]
   const stock = product.stock ?? product.inventory ?? 0
-  const hasPromo = product.promotion_active && product.promotion_percentage && product.old_price && product.old_price > product.price
+  const promo = promoOf(product)
+  const hasPromo = promo.state === 'live'
+  const promoLabel = promo.state === 'scheduled' ? 'Programmée' : promo.state === 'ended' ? 'Terminée' : null
   const slug = product.slug || product.id
 
   return (
@@ -345,9 +351,9 @@ export default function EditProduct({ params }: { params: Promise<{ id: string }
               {product.categories && (
                 <span className="text-xs px-2 py-0.5 rounded-full bg-blue-400/10 text-blue-400">{product.categories.name}</span>
               )}
-              {hasPromo && (
-                <span className="text-xs px-2 py-0.5 rounded-full bg-orange-400/10 text-orange-400 flex items-center gap-1">
-                  <Tag className="w-2.5 h-2.5" />-{product.promotion_percentage}%
+              {promo.state !== 'none' && (
+                <span className={`text-xs px-2 py-0.5 rounded-full flex items-center gap-1 ${hasPromo ? 'bg-orange-400/10 text-orange-400' : 'bg-gray-700/40 text-gray-400'}`}>
+                  <Tag className="w-2.5 h-2.5" />-{promo.pct}%{promoLabel ? ` · ${promoLabel}` : ''}
                 </span>
               )}
             </div>
@@ -426,7 +432,7 @@ export default function EditProduct({ params }: { params: Promise<{ id: string }
                 <Image src={images[selectedImage] || product.image_url} alt="" fill className="object-cover" sizes="400px" />
                 {hasPromo && (
                   <span className="absolute top-3 left-3 bg-red-500 text-white text-xs font-bold px-2.5 py-1 rounded-md">
-                    -{product.promotion_percentage}%
+                    -{promo.pct}%
                   </span>
                 )}
               </div>
@@ -454,8 +460,8 @@ export default function EditProduct({ params }: { params: Promise<{ id: string }
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               <div className="min-w-0 bg-[#111827] border border-gray-800 rounded-xl p-3 sm:p-4">
                 <p className="text-gray-500 text-xs mb-1">Prix</p>
-                <p className="text-green-400 font-bold text-base sm:text-lg"><PriceText value={product.price} /></p>
-                {hasPromo && <p className="text-gray-600 text-xs line-through">{formatPrice(product.old_price)}</p>}
+                <p className="text-green-400 font-bold text-base sm:text-lg"><PriceText value={promo.price} /></p>
+                {hasPromo && <p className="text-gray-600 text-xs line-through">{formatPrice(promo.was)}</p>}
               </div>
               <div className="min-w-0 bg-[#111827] border border-gray-800 rounded-xl p-3 sm:p-4">
                 <p className="text-gray-500 text-xs mb-1">Stock</p>
@@ -512,21 +518,31 @@ export default function EditProduct({ params }: { params: Promise<{ id: string }
                     {product.isActive !== false ? 'Actif' : 'Masque'}
                   </span>
                 </div>
-                {hasPromo && (
+                {promo.state !== 'none' && (
                   <>
                     <div className="flex justify-between">
                       <span className="text-gray-500">Promo</span>
-                      <span className="text-orange-400">-{product.promotion_percentage}%</span>
+                      <span className={hasPromo ? 'text-orange-400' : 'text-gray-400'}>-{promo.pct}%{promoLabel ? ` · ${promoLabel}` : ' · En cours'}</span>
                     </div>
-                    {product.promotion_end_date && (
+                    {promo.start && (
+                      <div className="flex justify-between">
+                        <span className="text-gray-500">Début promo</span>
+                        <span className="text-gray-400 flex items-center gap-1">
+                          <Calendar className="w-3 h-3" />
+                          {promo.start.toLocaleDateString('fr-FR', { timeZone: 'UTC' })}
+                        </span>
+                      </div>
+                    )}
+                    {promo.end && (
                       <div className="flex justify-between">
                         <span className="text-gray-500">Fin promo</span>
                         <span className="text-gray-400 flex items-center gap-1">
                           <Calendar className="w-3 h-3" />
-                          {new Date(product.promotion_end_date).toLocaleDateString('fr-FR')}
+                          {promo.end.toLocaleDateString('fr-FR', { timeZone: 'UTC' })}
                         </span>
                       </div>
                     )}
+                    {!hasPromo && <p className="text-xs text-gray-500">Hors de ses dates : prix normal affiché et facturé.</p>}
                   </>
                 )}
               </div>

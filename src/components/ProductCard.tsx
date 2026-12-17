@@ -12,12 +12,14 @@ import { formatPrice } from '@/lib/utils'
 import { useCart } from '@/context/CartContext'
 import { useFavorites } from '@/hooks/useFavorites'
 import PromotionBadge from '@/components/PromotionBadge'
+import { promoOf } from '@/lib/promo'
 
 export default function ProductCard({ product }: { product: Product }) {
   const { addToCart } = useCart()
   const { isFavorite, toggleFavorite, isAuthenticated } = useFavorites()
   const router = useRouter()
-  const hasPromo = product.promotion_active && product.promotion_percentage && product.old_price && product.old_price > product.price
+  const promo = promoOf(product)
+  const hasPromo = promo.state === 'live'
   const liked = isFavorite(product.id)
   const [added, setAdded] = useState(false)
   const [imgSrc, setImgSrc] = useState(product.image_url || PLACEHOLDER)
@@ -50,7 +52,7 @@ export default function ProductCard({ product }: { product: Product }) {
           />
         </Link>
         {hasPromo && (
-          <PromotionBadge percentage={product.promotion_percentage!} className="top-3 left-3" />
+          <PromotionBadge percentage={promo.pct!} className="top-3 left-3" />
         )}
         <button
           onClick={handleFavorite}
@@ -77,10 +79,10 @@ export default function ProductCard({ product }: { product: Product }) {
 
         <div className="flex items-end justify-between mt-3 gap-2">
           <div className="min-w-0">
-            <span className="text-green-400 font-bold text-base block truncate">{formatPrice(product.price)}</span>
+            <span className="text-green-400 font-bold text-base block truncate">{formatPrice(promo.price)}</span>
             {hasPromo && (
               <span className="text-gray-500 text-xs line-through block truncate">
-                {formatPrice(product.old_price)}
+                {formatPrice(promo.was)}
               </span>
             )}
           </div>

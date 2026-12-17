@@ -8,6 +8,7 @@ import { MapPin, Lock, Package, User, Phone, Mail, Home, Loader2, Navigation } f
 import { useCart } from '@/context/CartContext'
 import { useAuth } from '@/context/AuthContext'
 import { formatPrice } from '@/lib/utils'
+import { shopPrice } from '@/lib/promo'
 import { useStoreSettings } from '@/hooks/useStoreSettings'
 import { authFetch } from '@/lib/admin-fetch'
 import Turnstile from '@/components/Turnstile'
@@ -401,7 +402,7 @@ export default function CheckoutPage() {
                         <p className="text-white text-sm font-medium truncate">{item.product.name}</p>
                         <p className="text-gray-500 text-xs">Qte: {item.quantity}</p>
                       </div>
-                      <span className="text-green-400 font-bold text-sm whitespace-nowrap">{formatPrice(item.product.price * item.quantity)}</span>
+                      <span className="text-green-400 font-bold text-sm whitespace-nowrap">{formatPrice(shopPrice(item.product) * item.quantity)}</span>
                     </div>
                 ))}
               </div>

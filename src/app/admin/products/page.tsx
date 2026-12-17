@@ -14,6 +14,7 @@ import {
   CheckSquare, Square, AlertTriangle, MoreHorizontal, Copy, ExternalLink, Link2, X
 } from 'lucide-react'
 import Pagination from '@/components/Pagination'
+import { promoOf, shopPrice } from '@/lib/promo'
 
 const ITEMS_PER_PAGE = 15
 
@@ -168,10 +169,10 @@ export default function AdminProducts() {
       rows.push([
         `"${p.name}"`,
         p.categories?.name || '',
-        String(p.price),
+        String(shopPrice(p)),
         String(p.stock ?? p.inventory ?? 0),
         p.isActive !== false ? 'Actif' : 'Inactif',
-        p.promotion_active ? `-${p.promotion_percentage}%` : '',
+        promoOf(p).state === 'live' ? `-${p.promotion_percentage}%` : p.promotion_active ? `-${p.promotion_percentage}% (${promoOf(p).state === 'scheduled' ? 'programmée' : 'terminée'})` : '',
       ].join(','))
     })
     const blob = new Blob([rows.join('\n')], { type: 'text/csv' })
@@ -195,7 +196,7 @@ export default function AdminProducts() {
   filtered = [...filtered].sort((a, b) => {
     const dir = sortDir === 'asc' ? 1 : -1
     if (sortField === 'name') return dir * a.name.localeCompare(b.name)
-    if (sortField === 'price') return dir * (a.price - b.price)
+    if (sortField === 'price') return dir * (shopPrice(a) - shopPrice(b))
     if (sortField === 'stock') return dir * ((a.stock ?? a.inventory ?? 0) - (b.stock ?? b.inventory ?? 0))
     return dir * (new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
   })
@@ -452,7 +453,9 @@ export default function AdminProducts() {
             </div>
             <div className="divide-y divide-gray-800/70">
               {paginated.map(product => {
-                const hasPromo = product.promotion_active && product.promotion_percentage
+                const promo = promoOf(product)
+                const hasPromo = promo.state === 'live'
+                const promoTag = promo.state === 'scheduled' ? ' · programmée' : promo.state === 'ended' ? ' · terminée' : ''
                 const stock = product.stock ?? product.inventory ?? 0
                 const isSelected = selected.has(product.id)
                 return (
@@ -472,14 +475,12 @@ export default function AdminProducts() {
                         <p className="line-clamp-2 break-words text-white text-sm font-medium leading-snug">{product.name}</p>
                         <p className="mt-0.5 truncate text-gray-500 text-xs">{product.categories?.name || 'Sans categorie'}</p>
                         <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                          <span className={`text-sm font-bold whitespace-nowrap ${hasPromo ? 'text-green-400' : 'text-white'}`}>{formatPrice(product.price)}</span>
-                          {hasPromo && (
-                            <>
-                              <span className="text-gray-600 text-xs line-through whitespace-nowrap">{formatPrice(product.old_price)}</span>
-                              <span className="inline-flex items-center gap-1 text-[10px] text-orange-400 bg-orange-400/10 px-1.5 py-0.5 rounded-full font-medium">
-                                <Tag className="w-2.5 h-2.5" />-{product.promotion_percentage}%
-                              </span>
-                            </>
+                          <span className={`text-sm font-bold whitespace-nowrap ${hasPromo ? 'text-green-400' : 'text-white'}`}>{formatPrice(promo.price)}</span>
+                          {hasPromo && <span className="text-gray-600 text-xs line-through whitespace-nowrap">{formatPrice(promo.was)}</span>}
+                          {promo.state !== 'none' && (
+                            <span className={`inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full font-medium ${hasPromo ? 'text-orange-400 bg-orange-400/10' : 'text-gray-400 bg-gray-700/40'}`}>
+                              <Tag className="w-2.5 h-2.5" />-{promo.pct}%{promoTag}
+                            </span>
                           )}
                         </div>
                       </div>
@@ -546,7 +547,9 @@ export default function AdminProducts() {
               </thead>
               <tbody>
                 {paginated.map(product => {
-                  const hasPromo = product.promotion_active && product.promotion_percentage
+                  const promo = promoOf(product)
+                  const hasPromo = promo.state === 'live'
+                  const promoTag = promo.state === 'scheduled' ? 'Programmée' : promo.state === 'ended' ? 'Terminée' : ''
                   const stock = product.stock ?? product.inventory ?? 0
                   const isSelected = selected.has(product.id)
 
@@ -578,11 +581,11 @@ export default function AdminProducts() {
                       <td className="px-4 py-3">
                         {hasPromo ? (
                           <div>
-                            <p className="text-green-400 text-sm font-bold">{formatPrice(product.price)}</p>
-                            <p className="text-gray-600 text-xs line-through">{formatPrice(product.old_price)}</p>
+                            <p className="text-green-400 text-sm font-bold">{formatPrice(promo.price)}</p>
+                            <p className="text-gray-600 text-xs line-through">{formatPrice(promo.was)}</p>
                           </div>
                         ) : (
-                          <p className="text-white text-sm font-medium">{formatPrice(product.price)}</p>
+                          <p className="text-white text-sm font-medium">{formatPrice(promo.price)}</p>
                         )}
                       </td>
                       <td className="px-4 py-3">
@@ -591,15 +594,16 @@ export default function AdminProducts() {
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        {hasPromo ? (
+                        {promo.state !== 'none' ? (
                           <div>
-                            <span className="inline-flex items-center gap-1 text-[10px] text-orange-400 bg-orange-400/10 px-2 py-0.5 rounded-full font-medium">
+                            <span className={`inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-medium ${hasPromo ? 'text-orange-400 bg-orange-400/10' : 'text-gray-400 bg-gray-700/40'}`}>
                               <Tag className="w-2.5 h-2.5" />
-                              -{product.promotion_percentage}%
+                              -{promo.pct}%
                             </span>
-                            {product.promotion_end_date && (
+                            {promoTag && <p className="text-gray-500 text-[10px] mt-0.5">{promoTag}</p>}
+                            {promo.end && (
                               <p className="text-gray-600 text-[10px] mt-0.5">
-                                Fin: {new Date(product.promotion_end_date).toLocaleDateString('fr-FR')}
+                                Fin: {promo.end.toLocaleDateString('fr-FR', { timeZone: 'UTC' })}
                               </p>
                             )}
                           </div>

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Minus, Plus, Trash2, Lock, Truck, Shield, ArrowLeft, ShoppingCart } from 'lucide-react'
 import { useCart } from '@/context/CartContext'
 import { formatPrice } from '@/lib/utils'
+import { shopPrice } from '@/lib/promo'
 import { useStoreSettings } from '@/hooks/useStoreSettings'
 
 const PAYMENT_LABELS: Record<string, string> = {
@@ -58,7 +59,7 @@ export default function CartPage() {
         {/* Cart Items */}
         <div className="lg:col-span-2 space-y-4">
           {items.map(item => {
-            const unitPrice = item.product.price
+            const unitPrice = shopPrice(item.product)
 
             return (
               <div

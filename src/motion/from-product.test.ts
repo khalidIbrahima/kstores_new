@@ -10,7 +10,8 @@ test('videoPrice : même règle que la boutique', () => {
   assert.deepEqual(videoPrice({ ...base, old_price: 60000, promotion_active: true, promotion_percentage: 10 }, now), { now: 54000, was: 60000, pct: 10, until: null })
   // promotion inactive, sans pourcentage, ou ancien prix pas plus haut : pas de prix barré
   assert.deepEqual(videoPrice({ ...base, old_price: 60000, promotion_active: false, promotion_percentage: 10 }, now), { now: 54000 })
-  assert.deepEqual(videoPrice({ ...base, old_price: 60000, promotion_active: true, promotion_percentage: null }, now), { now: 54000 })
+  // promo activée mais incomplète (impossible en base, contrainte check_promotion_*) : prix normal, comme effective_price
+  assert.deepEqual(videoPrice({ ...base, old_price: 60000, promotion_active: true, promotion_percentage: null }, now), { now: 60000 })
   assert.deepEqual(videoPrice({ ...base, old_price: 54000, promotion_active: true, promotion_percentage: 10 }, now), { now: 54000 })
   assert.equal(videoPrice({ ...base, price: 0 }, now), null)
 })
@@ -18,7 +19,10 @@ test('videoPrice : même règle que la boutique', () => {
 test('videoPrice : « Jusqu’au » seulement si la fin est à venir', () => {
   const p = { ...base, old_price: 60000, promotion_active: true, promotion_percentage: 10 }
   assert.equal(videoPrice({ ...p, promotion_end_date: '2027-01-05T23:59' }, now)?.until, '2027-01-05')
-  assert.equal(videoPrice({ ...p, promotion_end_date: '2026-12-01T00:00' }, now)?.until, null)
+  // promo terminée : prix normal, sans prix barré (la boutique facture le prix normal)
+  assert.deepEqual(videoPrice({ ...p, promotion_start_date: '2026-11-01T00:00', promotion_end_date: '2026-12-01T00:00' }, now), { now: 60000 })
+  // programmée : prix normal
+  assert.deepEqual(videoPrice({ ...p, promotion_start_date: '2026-12-20T00:00', promotion_end_date: '2027-01-05T00:00' }, now), { now: 60000 })
   assert.equal(videoPrice({ ...p, promotion_end_date: 'n’importe quoi' }, now)?.until, null)
 })
 

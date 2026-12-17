@@ -13,6 +13,8 @@ import ProductCard from '@/components/ProductCard'
 import ProductReviews from '@/components/ProductReviews'
 import ProductVariantSelector from '@/components/ProductVariantSelector'
 import SocialShareButtons from '@/components/SocialShareButtons'
+import { promoOf } from '@/lib/promo'
+import { SITE_URL } from '@/lib/site'
 import { track } from '@/lib/track'
 
 export default function ProductDetailClient({
@@ -41,7 +43,8 @@ export default function ProductDetailClient({
     track('view', product.id)
   }, [product.id])
 
-  const hasPromo = product.promotion_active && product.promotion_percentage && product.old_price && product.old_price > product.price
+  const promo = promoOf(product)
+  const hasPromo = promo.state === 'live'
 
   const images = [
     product.image_url,
@@ -103,7 +106,7 @@ export default function ProductDetailClient({
               <div className="absolute top-2 left-2 sm:top-4 sm:left-4 flex gap-1.5 sm:gap-2">
                 <span className="bg-green-500 text-black text-[10px] sm:text-xs font-bold px-2 sm:px-3 py-0.5 sm:py-1 rounded-md">NOUVEAU</span>
                 <span className="bg-red-500 text-white text-[10px] sm:text-xs font-bold px-2 sm:px-3 py-0.5 sm:py-1 rounded-md">
-                  -{product.promotion_percentage}%
+                  -{promo.pct}%
                 </span>
               </div>
             )}
@@ -178,16 +181,19 @@ export default function ProductDetailClient({
           {/* Price Box */}
           <div className="bg-[#111827] border border-gray-800 rounded-xl p-4">
             <div className="flex flex-wrap items-baseline gap-2 sm:gap-3">
-              <span className="text-2xl sm:text-3xl font-black text-green-400">{formatPrice(product.price)}</span>
+              <span className="text-2xl sm:text-3xl font-black text-green-400">{formatPrice(promo.price)}</span>
               {hasPromo && (
                 <>
-                  <span className="text-gray-500 text-sm sm:text-lg line-through">{formatPrice(product.old_price)}</span>
+                  <span className="text-gray-500 text-sm sm:text-lg line-through">{formatPrice(promo.was)}</span>
                   <span className="bg-red-500/20 text-red-400 text-xs sm:text-sm font-bold px-2 sm:px-3 py-1 rounded-md">
-                    -{product.promotion_percentage}%
+                    -{promo.pct}%
                   </span>
                 </>
               )}
             </div>
+            {hasPromo && promo.end && (
+              <p className="mt-1 text-xs sm:text-sm text-orange-400">Offre valable jusqu’au {promo.end.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' })}</p>
+            )}
 
             <ul className="mt-2 space-y-1 text-sm text-gray-400">
               <li className="flex items-center gap-2">
@@ -261,7 +267,7 @@ export default function ProductDetailClient({
             <div className="mt-3 pt-3 border-t border-gray-700 flex items-center gap-3">
               <span className="text-sm text-gray-400 shrink-0">Partager</span>
               <SocialShareButtons
-                url={typeof window !== 'undefined' ? window.location.href : ''}
+                url={`${SITE_URL}/products/${product.slug}`}
                 title={product.name}
                 image={product.image_url}
               />

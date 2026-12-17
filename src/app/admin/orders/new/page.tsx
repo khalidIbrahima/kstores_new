@@ -6,13 +6,15 @@ import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import { adminFetch } from '@/lib/admin-fetch'
 import { formatPrice } from '@/lib/utils'
+import { shopPrice } from '@/lib/promo'
 import {
   ArrowLeft, Save, Plus, Trash2, Search, User, Phone, Mail, Home, Package, Loader2, Truck,
 } from 'lucide-react'
 
 interface Product {
   id: string; name: string; price: number; image_url: string
-  promotion_active: boolean | null; promotion_percentage: number | null
+  old_price: number | null; promotion_active: boolean | null; promotion_percentage: number | null
+  promotion_start_date: string | null; promotion_end_date: string | null
   stock: number | null; inventory: number
 }
 
@@ -42,7 +44,7 @@ export default function AdminCreateOrder() {
       setSearching(true)
       const { data } = await supabase
         .from('products')
-        .select('id, name, price, image_url, promotion_active, promotion_percentage, stock, inventory')
+        .select('id, name, price, old_price, image_url, promotion_active, promotion_percentage, promotion_start_date, promotion_end_date, stock, inventory')
         .ilike('name', `%${searchQuery}%`)
         .limit(6)
       setSearchResults((data || []) as Product[])
@@ -55,7 +57,7 @@ export default function AdminCreateOrder() {
     if (exists) {
       setCartItems(prev => prev.map(i => i.product.id === product.id ? { ...i, quantity: i.quantity + 1 } : i))
     } else {
-      setCartItems(prev => [...prev, { product, quantity: 1, unitPrice: product.price }])
+      setCartItems(prev => [...prev, { product, quantity: 1, unitPrice: shopPrice(product) }])
     }
     setSearchQuery('')
     setSearchResults([])
@@ -209,7 +211,7 @@ export default function AdminCreateOrder() {
                           <img src={p.image_url} alt="" className="w-10 h-10 rounded-lg object-cover bg-gray-900 flex-shrink-0" />
                           <div className="flex-1 min-w-0">
                             <p className="text-white text-sm truncate">{p.name}</p>
-                            <p className="text-green-400 text-xs font-bold">{formatPrice(p.price)}</p>
+                            <p className="text-green-400 text-xs font-bold">{formatPrice(shopPrice(p))}</p>
                           </div>
                           <Plus className="w-4 h-4 text-gray-500 flex-shrink-0" />
                         </button>
