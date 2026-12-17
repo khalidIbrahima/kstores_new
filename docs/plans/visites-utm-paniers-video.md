@@ -580,3 +580,22 @@ Les directions ci-dessous sont un point de départ. Les ajuster si les vraies ph
   - Vérifié en prod (navigateur de Claude) : accueil et fiche produit s'affichent ; une visite `?utm_source=instagram&utm_campaign=verif-claude` est enregistrée avec la page, le produit, la provenance et la campagne gardées de page en page, et le lieu de Vercel (Council Bluffs : centre de données, donc exclu des statistiques).
   - Constat, déjà présent avant : les boutons de partage de la fiche produit envoient un lien vide (`window.location.href` lu au rendu serveur). À corriger au prochain envoi.
   - À faire par Khalidou : commande test, connexion Google, visite utm en navigation privée, vidéo sur son téléphone ; puis accord pour les SQL de fermeture.
+
+## Promotions (revue du 17 déc. 2026)
+
+- **Constats** (code + déclencheur `calculate_promotion_price` + données prod, lecture seule) :
+  1. vue liste de /products : remise appliquée deux fois (chaise affichée 73 600 au lieu de 92 000 facturés) ;
+  2. dates de début et de fin jamais lues : promo montrée et facturée hors de ses dates ;
+  3. compte à rebours de l'accueil : fin du mois inventée (fausse urgence) ;
+  4. formulaire admin : « Prix » = prix déjà remisé, aperçu remisé deux fois ; prix normal impossible à changer pendant une promo ;
+  5. pas d'arrondi au franc dans la base ; clone d'un produit en promo au prix remisé ; fin seule refusée par la base (`check_promotion_dates`) sans message clair ;
+  6. déjà présent : boutons de partage de la fiche avec un lien vide.
+- **Choix de Khalidou** : compte à rebours seulement avec une vraie date de fin ; promo hors de ses dates ni montrée ni facturée, rien d'éteint automatiquement.
+- **Fait** (branche `promotions`, depuis `mise-en-ligne`) :
+  - `src/lib/promo.ts` (+ tests) : règle unique (en cours / programmée / terminée / aucune) utilisée par les cartes, la vue liste, la fiche (avec « Offre valable jusqu'au … »), l'accueil, le panier et le paiement (fiches du panier rafraîchies au chargement), l'admin (liste, fiche, commande manuelle, export) et la vidéo ;
+  - `db/promotions.sql` : `effective_price(produit)` (même règle), déclencheur avec arrondi, contrainte 1–99 % pour une promo active, `create_order` et `cart_save` au prix payé maintenant. Testé sur le Postgres jetable (`npm run test:db`, 13 tests promotions OK, rejoué 2 fois) ;
+  - formulaire : « Prix normal » modifiable pendant une promo, aperçu juste, état (en cours / programmée / terminée), fin seule = début immédiat, contrôles avant envoi ;
+  - accueil : « Promotions Flash » + compte à rebours seulement si une promo montrée a une fin, sinon « Promotions du moment » ;
+  - clone au prix normal ; activation de promo en masse refusée (seulement la coupure) ; lien de partage réparé.
+  - Vérifié : `npm test` 36 OK, tsc, build, lint 13 erreurs (toutes déjà là, une de moins). Captures 390 et 1440 px avec les vrais produits (faux PostgREST local) : accueil, vue liste, fiches en cours / programmée / terminée, formulaire et liste admin.
+- **À faire avec l'accord de Khalidou** : appliquer `db/promotions.sql` en prod, puis mettre en ligne.
