@@ -3,7 +3,8 @@ import { Product, Review } from '@/lib/types'
 import ProductDetailClient from './ProductDetailClient'
 import { notFound, permanentRedirect } from 'next/navigation'
 import type { Metadata } from 'next'
-import { SITE_URL, sharePreviewImage } from '@/lib/site'
+import { SITE_URL } from '@/lib/site'
+import { shareDescription, shareImageVersion, shareTitle } from '@/lib/share'
 import { shopPrice } from '@/lib/promo'
 
 export const revalidate = 60
@@ -55,31 +56,36 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   const price = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'XOF', maximumFractionDigits: 0 }).format(shopPrice(product))
   const title = `${product.name} - ${price} | Kapital Stores`
-  const description = product.description?.slice(0, 160) || `Achetez ${product.name} sur Kapital Stores. Livraison rapide a Dakar.`
-
-  // Product photo resized by the site (consistent weight and caching); site-wide card when there is none.
-  const baseUrl = SITE_URL
-  const ogImage = product.image_url ? sharePreviewImage(product.image_url) : `${baseUrl}/opengraph-image`
+  // Aperçu des liens partagés : titre avec le prix payé maintenant, description avec la promo en cours,
+  // image dessinée pour l'aperçu (photo, nom, prix, promo, marque), JPEG léger pour WhatsApp.
+  const shareT = shareTitle(product)
+  const shareD = shareDescription(product)
+  const ogImage = {
+    url: `${SITE_URL}/og/produit/${product.id}?v=${shareImageVersion(product)}`,
+    width: 1200,
+    height: 630,
+    type: 'image/jpeg',
+    alt: shareT,
+  }
+  const url = `${SITE_URL}/products/${product.slug || slug}`
 
   return {
     title,
-    description,
+    description: shareD,
+    alternates: { canonical: url },
     openGraph: {
-      title,
-      description,
+      title: shareT,
+      description: shareD,
       type: 'website',
       siteName: 'Kapital Stores',
       locale: 'fr_FR',
-      url: `${baseUrl}/products/${slug}`,
-      images: [
-        // No width/height/type: photos are often square and sometimes PNG, and wrong values mislead crawlers.
-        { url: ogImage, alt: product.name },
-      ],
+      url,
+      images: [ogImage],
     },
     twitter: {
       card: 'summary_large_image',
-      title,
-      description,
+      title: shareT,
+      description: shareD,
       images: [ogImage],
     },
   }

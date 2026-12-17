@@ -12,7 +12,7 @@ import AnalyticsTracker from "@/components/AnalyticsTracker"
 
 export const metadata: Metadata = {
   title: "Kapital Stores - Boutique en ligne",
-  description: "Boutique en ligne Kapital Stores - Produits tech, electronique et plus. Livraison rapide, prix bas, qualite garantie.",
+  description: "Kapital Stores : produits tech, électronique et gaming. Livraison rapide à Dakar et partout au Sénégal, paiement Wave.",
   keywords: "boutique en ligne, produits tech, electronique, livraison rapide, Kapital Stores, gaming, Dakar, Sénégal",
   // Pas de manifeste ici : seule l'admin est installable (manifeste lié par src/app/admin/layout.tsx).
   icons: {
@@ -24,8 +24,8 @@ export const metadata: Metadata = {
   },
   metadataBase: new URL('https://kapitalstores.com'),
   openGraph: {
-    title: "Kapital Stores - Boutique en ligne",
-    description: "Boutique en ligne Kapital Stores - Produits tech, electronique et plus. Livraison rapide, prix bas, qualite garantie.",
+    title: "Kapital Stores — tech, électronique et gaming à Dakar",
+    description: "Produits tech, électronique et gaming. Livraison rapide à Dakar et partout au Sénégal, paiement Wave.",
     locale: "fr_FR",
     type: "website",
     siteName: "Kapital Stores",

@@ -607,3 +607,13 @@ Les directions ci-dessous sont un point de départ. Les ajuster si les vraies ph
 - L'admin n'envoie plus d'adresse à l'enregistrement : elle reste la même ; si le nom change, la base en calcule une nouvelle (comportement d'origine du déclencheur `update_product_slug`).
 - `db/adresses-produits.sql` : historique `private.product_slugs` (rempli par un déclencheur quand l'adresse change) et `public.product_redirect(slug)` (ancienne adresse retenue, sinon suffixe « -8 derniers caractères de l'id » pour les changements d'avant, produit visible seulement). Testé sur le Postgres jetable (10 tests, rejoué 2 fois).
 - Page produit : adresse inconnue → redirection 308 vers l'adresse actuelle, paramètres utm gardés ; sinon 404. Vérifié en local (faux PostgREST) : ancienne adresse FuryCube → 308 avec utm, adresse actuelle → 200, adresse inconnue → 404.
+
+## Aperçus des liens partagés (17 déc. 2026, demande : « de meilleurs aperçus »)
+
+- Avant : image = photo brute du produit (souvent carrée, recadrée par les réseaux, texte fournisseur en anglais), description = 160 premiers caractères (texte Alibaba compris), carte du site en police de secours, sans accents, faux logo.
+- Fait (branche `apercus-liens`) :
+  - `/og/produit/<id>?v=<version>` : image 1200 × 630 dessinée (photo sur panneau blanc, badge −X %, catégorie, nom, prix payé maintenant, prix barré et « jusqu'au … » si promo en cours, logo, kapitalstores.com), JPEG 60–90 Ko (WhatsApp ignore les images lourdes) ; la version change avec le nom, le prix, la promo ou la photo, pour que les réseaux reprennent la nouvelle image ;
+  - titre « Nom · prix », description « −12 % jusqu'au 3 janvier (au lieu de …). Livraison rapide à Dakar. » + description nettoyée (texte Alibaba et émojis retirés) ; adresse canonique = adresse actuelle ;
+  - carte du site refaite (vrai logo, Archivo, accents) ; titre et description du site avec accents ;
+  - polices Archivo WOFF (OFL) dans `assets/og/` ; `src/lib/share.ts` (+ tests), `src/lib/og.tsx`.
+- Vérifié en local (faux PostgREST, vraies photos) : 12 images regardées, balises og/twitter contrôlées. `npm test` 40 OK, build OK, lint sans nouvelle erreur.
