@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase'
 import { Product, Review } from '@/lib/types'
 import ProductDetailClient from './ProductDetailClient'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { SITE_URL, sharePreviewImage } from '@/lib/site'
 import { shopPrice } from '@/lib/promo'
@@ -87,13 +87,27 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function ProductDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const { slug } = await params
   const product = await getProduct(slug)
 
-  if (!product) notFound()
+  if (!product) {
+    // Ancienne adresse (fiche renommée, ou adresse recalculée par l'admin avant le 17 déc. 2026) : redirection 308.
+    if (/^[a-z0-9-]{1,120}$/.test(slug)) {
+      const { data: current } = await supabase.rpc('product_redirect', { p_slug: slug })
+      if (typeof current === 'string' && current && current !== slug) {
+        // On garde les paramètres (utm_… des liens de campagne) pour que la visite reste attribuée.
+        const q = new URLSearchParams()
+        for (const [k, v] of Object.entries(await searchParams)) for (const x of [v].flat()) if (x != null) q.append(k, x)
+        permanentRedirect(`/products/${current}${q.size ? `?${q}` : ''}`)
+      }
+    }
+    notFound()
+  }
 
   const [reviews, similar] = await Promise.all([
     getReviews(product.id),

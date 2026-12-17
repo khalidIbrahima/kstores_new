@@ -601,3 +601,9 @@ Les directions ci-dessous sont un point de départ. Les ajuster si les vraies ph
 - **À faire avec l'accord de Khalidou** : appliquer `db/promotions.sql` en prod, puis mettre en ligne.
 - **17 déc., en ligne** (accord : « oui ») : migration `promotions` appliquée (prix des 8 promos actives inchangés, `effective_price` = prix affiché), `main` avancé sur `promotions` (01e035f), déploiement Production terminé. Vérifié en prod : fiche FuryCube G11 à 22 000 avec « Offre valable jusqu'au 3 janvier », chaise à 92 000 / 115 000, liens de partage remplis avec utm.
 - **Constat (déjà présent)** : enregistrer une fiche dans l'admin recalcule son adresse à partir du nom (`slug: generateSlug(form.name)`), ce qui retire le suffixe : l'ancienne adresse de la FuryCube G11 (`…-4dd38d1b`) répond 404 depuis la modification de 18 h 39. À proposer : garder l'adresse tant que le nom ne change pas, et rediriger les anciennes.
+
+## Adresses des fiches produit (17 déc. 2026, accord : « ok »)
+
+- L'admin n'envoie plus d'adresse à l'enregistrement : elle reste la même ; si le nom change, la base en calcule une nouvelle (comportement d'origine du déclencheur `update_product_slug`).
+- `db/adresses-produits.sql` : historique `private.product_slugs` (rempli par un déclencheur quand l'adresse change) et `public.product_redirect(slug)` (ancienne adresse retenue, sinon suffixe « -8 derniers caractères de l'id » pour les changements d'avant, produit visible seulement). Testé sur le Postgres jetable (10 tests, rejoué 2 fois).
+- Page produit : adresse inconnue → redirection 308 vers l'adresse actuelle, paramètres utm gardés ; sinon 404. Vérifié en local (faux PostgREST) : ancienne adresse FuryCube → 308 avec utm, adresse actuelle → 200, adresse inconnue → 404.

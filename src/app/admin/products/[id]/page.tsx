@@ -128,8 +128,6 @@ export default function EditProduct({ params }: { params: Promise<{ id: string }
     fetchAll()
   }, [id])
 
-  const generateSlug = (name: string) =>
-    name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
 
   const handleSubmit = async (form: ProductFormData) => {
     const res = await adminFetch(`/api/admin/products/${id}`, {
@@ -155,7 +153,8 @@ export default function EditProduct({ params }: { params: Promise<{ id: string }
         promotion_start_date: form.promotion_active && form.promotion_start_date ? form.promotion_start_date : null,
         promotion_end_date: form.promotion_active && form.promotion_end_date ? form.promotion_end_date : null,
         colors: form.colors.length > 0 ? form.colors : null,
-        slug: generateSlug(form.name),
+        // Pas d'adresse envoyée : elle reste la même ; si le nom change, la base en calcule une nouvelle et garde
+        // l'ancienne pour rediriger (db/adresses-produits.sql).
       }),
     })
     if (!res.ok) {

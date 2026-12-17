@@ -37,6 +37,12 @@ done
 "${PSQL[@]}" -f "$HERE/promotions.test.sql" 2>&1 | sed 's/^psql:[^ ]* NOTICE:  /  /'
 
 for run in 1 2; do
+  echo "3c.$run. Adresses des fiches produit, passage $run"
+  "${PSQL[@]}" -f "$DB/adresses-produits.sql"
+done
+"${PSQL[@]}" -f "$HERE/adresses-produits.test.sql" 2>&1 | sed 's/^psql:[^ ]* NOTICE:  /  /'
+
+for run in 1 2; do
   echo "4.$run. Fermetures (Lot 0 étape 2, puis anciennes tables de suivi), passage $run"
   "${PSQL[@]}" -f "$DB/securite-commandes-2-fermeture.sql" | sed 's/^/   /'
   "${PSQL[@]}" -f "$DB/visites-campagnes-paniers-2-fermeture.sql" | sed 's/^/   /'
