@@ -530,7 +530,7 @@ Les directions ci-dessous sont un point de départ. Les ajuster si les vraies ph
     2. site ;
     3. visite `?utm_source=instagram&utm_campaign=test` en navigation privée par Khalidou ;
     4. SQL de fermeture.
-- [ ] Lot 3a — prototypes vidéo T1 / T2 / T3
+- [ ] Lot 3a — prototypes vidéo (T1 à T5)
   - 17 déc. : **prototypes faits** sur la branche `video-motion` (partie de `main`, commit local, rien en prod). **En attente du choix de Khalidou.**
   - Produits : Docking Station Blueendless et Microphone MAONO AU-A04, tous les deux en promotion (−10 %). Photos d'Alibaba (720 px) téléchargées après l'ouverture du réseau ; elles ne sont pas dans le dépôt.
   - Constats sur les données :
@@ -550,4 +550,10 @@ Les directions ci-dessous sont un point de départ. Les ajuster si les vraies ph
     - −14,0 à −14,1 LUFS ; crête −1,2 à −1,7 dBFS après AAC (T2 refait avec un plafond plus bas : il dépassait 0 dBFS) ;
     - planches de 8 images clés regardées ; zones sûres des Reels respectées.
   - Limites : léger halo blanc au détourage quand la photo a des ombres claires (dock) ; gros plans du T2 un peu doux (photos de 720 px) ; texte en anglais des photos du fournisseur.
+  - 17 déc. : **Unboxing abandonné** (Khalidou : il faut des photos sans fond, trop compliqué). Le code reste dans `unboxing.ts`, hors du choix. À sa demande (« fais les 3 »), trois pistes qui marchent avec **n'importe quelle photo** (aucun détourage) :
+    - **T3 Dans le téléphone** : la fiche du site défile dans un téléphone (carrousel de photos, caractéristiques, prix, appui sur « Commander », notification « Commande envoyée »). 96 BPM, 13,75 s, musique de l'ancien T3 ;
+    - **T4 Mosaïque** : grille 6×7 dont les cases se retournent sur les photos, une caractéristique par bandeau, les cases deviennent un panneau vert pour le prix, tampon −10 %. 112,5 BPM, 14,93 s, musique du T2 ;
+    - **T5 Ticket** : photo en haut, un ticket s'imprime ligne par ligne (caractéristiques, prix barré, réduction, total), tampon −10 %. Volontairement sans numéro ni mention de paiement : ce n'est pas un reçu. 100 BPM, 14,4 s, musique du T1.
+    - 6 MP4 (dock et micro) : H.264 1080×1920, 30 i/s, AAC, 1,8 à 3,7 Mo ; −14,0 à −14,1 LUFS ; crête −1,2 à −1,7 dBFS. Planches regardées, zones sûres respectées. Commit local `5b62516` sur `video-motion`.
+    - **En attente** : quelles pistes garder parmi T1, T2, T3, T4, T5.
 - [ ] Lot 3b — intégration vidéo (après choix)
