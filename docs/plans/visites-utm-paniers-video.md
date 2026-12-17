@@ -559,3 +559,18 @@ Les directions ci-dessous sont un point de départ. Les ajuster si les vraies ph
     - 6 MP4 (dock et micro) : H.264 1080×1920, 30 i/s, AAC, 1,8 à 3,7 Mo ; −14,0 à −14,1 LUFS ; crête −1,2 à −1,7 dBFS. Planches regardées, zones sûres respectées. Commit local `5b62516` sur `video-motion`.
     - 17 déc. : **Khalidou garde les 5 pistes** (T1 à T5) pour le bouton « Vidéo » de la fiche produit. Suite : Lot 3b.
 - [ ] Lot 3b — intégration vidéo (après choix)
+  - 17 déc. : **codé** sur la branche `mise-en-ligne`, qui réunit tous les lots (Khalidou : « on envoie tout en un seul lot »).
+    - Bouton « Vidéo » sur la fiche produit de l'admin → feuille `src/components/admin/VideoSheet.tsx`, chargée à l'ouverture seulement (le moteur et `mp4-muxer` 5.2.2, MIT, lu avant usage, aussi).
+    - Feuille : 5 styles avec aperçu rendu par le moteur ; nom affiché (60 caractères au plus) ; prix ou « Sans prix » ; 4 caractéristiques.
+    - **Décisions prises** (petits détails) :
+      - caractéristiques proposées à partir de `properties`, sinon de la description (lignes sous « Caractéristiques… » ou « Points forts », ou liste courte sans titre) ; rien d'inventé ; **au moins 2 exigées** ; l'admin les relit ;
+      - prix : même règle que la boutique (promotion active + pourcentage + ancien prix plus haut) ; « Jusqu'au … » seulement si la date de fin est à venir ;
+      - photos lues via l'optimiseur d'images du site (`/_next/image`, même origine) : lisibles quel que soit l'hébergeur (alicdn, Supabase, Amazon…). `next.config.ts` autorise la qualité 90 en plus de 75 ;
+      - retiré des valeurs par défaut des styles : « Garantie » (non vérifié) ;
+      - musique : 3 fichiers AAC dans `public/motion/` (T4 reprend celle du T2, T5 celle du T1) ;
+      - fichier : `kapitalstores-<slug>-<style>.mp4`.
+    - Tests :
+      - `npm test` : 31 OK (dont préremplissage des caractéristiques, prix, nom de fichier) ; `npm run test:db` OK ; tsc et build OK ; lint 14 erreurs / 30 avertissements, tous déjà sur `main` ;
+      - dans Chrome contre le site construit, avec 3 vrais produits (photos réelles) : captures 390 et 1440 px regardées ;
+      - MP4 fabriqués dans le navigateur : 1080p WebCodecs (T2, 14,3 s de fabrication, H.264 High 1080×1920 30 i/s, 14,93 s, AAC, −14,1 LUFS, moov en tête) ; 720p forcé (T4) ; repli MediaRecorder (T5, 720p, temps réel) ; nom du fichier téléchargé correct ; planches regardées.
+    - Reste : essai sur le téléphone de Khalidou après la mise en ligne.
