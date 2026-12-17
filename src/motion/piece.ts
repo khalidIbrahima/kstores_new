@@ -28,7 +28,7 @@ export type Photo = {
 export type Product = { name: string; price: VideoPrice | null; specs: string[]; photos: Photo[]; colors: { name: string; hex: string }[] }
 export type Kit = { p: Product; img: Record<string, Img> }
 
-export type StyleId = 'T1' | 'T2' | 'T3'
+export type StyleId = 'T1' | 'T2' | 'T3' | 'T4' | 'T5'
 export type Style = { id: StyleId; title: string; blurb: string; dur: number; build(k: Kit): FilmSpec }
 
 const NB = '\u202f' // espace fine insécable, comme le site (Intl fr-FR)

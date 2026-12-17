@@ -1,15 +1,17 @@
 /* Page de rendu des prototypes vidéo (hors admin) : expose window.motion pour Playwright (render.mjs).
-   ?p=T1|T2|T3 ; ?prod=dock|mic ; ?price=none (sans prix) ; ?promo=0 (prix sans promotion) ; ?until=2027-01-15 ;
+   ?p=T1|T2|T3|T4|T5 ; ?prod=dock|mic ; ?price=none (sans prix) ; ?promo=0 (prix sans promotion) ; ?until=2027-01-15 ;
    ?name=… (nom forcé : noms longs) ; ?specs=a|b|c ; ?f=<image> affiche une image fixe. */
 import { loadKit, makeFilm } from '../../src/motion/load'
 import { T1 } from '../../src/motion/protos/t1'
 import { T2 } from '../../src/motion/protos/t2'
 import { T3 } from '../../src/motion/protos/t3'
+import { T4 } from '../../src/motion/protos/t4'
+import { T5 } from '../../src/motion/protos/t5'
 import type { Source } from '../../src/motion/piece'
 import { PROTOS } from './products'
 
 const q = new URLSearchParams(location.search)
-const style = ({ T1, T2, T3 } as const)[(q.get('p') ?? 'T1') as 'T1'] ?? T1
+const style = ({ T1, T2, T3, T4, T5 } as const)[(q.get('p') ?? 'T1') as 'T1'] ?? T1
 const base = PROTOS[(q.get('prod') ?? 'dock') as keyof typeof PROTOS] ?? PROTOS.dock
 const price = q.get('price') === 'none' ? null
   : q.get('promo') === '0' ? { now: base.price!.now }
