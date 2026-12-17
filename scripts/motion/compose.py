@@ -172,7 +172,7 @@ def song_b():
         for k in range(16):  # maracas en doubles croches swinguées, accent sur le contretemps
             if i == 6 and k > 12:
                 break
-            D(b0 + sw(k), 70, (92 if k % 4 == 2 else 62 if k % 2 == 0 else 48) - (14 if i == 0 else 0), 4)
+            D(b0 + sw(k), 70, (74 if k % 4 == 2 else 50 if k % 2 == 0 else 38) - (14 if i == 0 else 0), 4)
         if i == 1:
             for k in (0, 8):
                 D(b0 + k * st, 36, 70)
@@ -326,11 +326,18 @@ def song_t3():
     mel = [(8, 1, 72, 80), (9, .5, 69, 72), (9.5, .5, 72, 74), (10, 1.5, 74, 80), (11.5, .5, 72, 70),
            (12, 1, 69, 82), (13, .5, 72, 72), (13.5, .5, 74, 72), (14, 1.5, 77, 78), (15.5, .5, 72, 70),
            (16, 1, 70, 80), (17, 1, 79, 88), (18, 3, 77, 84)]
-    for b, d, m, v in mel:  # une octave plus haut que le marimba : la flûte chante au-dessus de l'ostinato
-        s.n('flute', b, d * .95, m + 12, v, 'mel', 5)
+    for b, d, m, v in mel:  # 17 déc. : à la hauteur écrite (la4–sol5) ; une octave plus haut, elle sifflait (notes trop aiguës)
+        s.n('flute', b, d * .95, m, v, 'mel', 5)
+    # la flûte reste au-dessus du marimba : une note de marimba plus haute que la flûte au même moment est retirée
+    # (la descendre d'une octave ferait un saut de plus d'une octave dans sa voix)
+    fl = [e for e in s.notes if e['stem'] == 'flute']
+    def above_flute(e):
+        over = [f for f in fl if f['beat'] < e['beat'] + e['dur'] and e['beat'] < f['beat'] + f['dur']]
+        return e['stem'] == 'marimba' and over and e['midi'] > min(f['midi'] for f in over)
+    s.notes = [e for e in s.notes if not above_flute(e)]
     # célesta : étincelles quand le produit se pose (8) et à la fin (18)
     for t0 in (8, 18):
-        for j, m in enumerate([77, 81, 84, 89]):
+        for j, m in enumerate([65, 69, 72, 77]):  # une octave plus bas qu'avant : le célesta GM sonne déjà une octave au-dessus
             s.n('celesta', t0 + j * .12, 1.2, m, 58 - 6 * j, 'sparkle')
     # percussions : bois (sauts et ouverture), puis groove
     D = lambda b, m, v, hum=3: s.n('drums', b, .25, m, v, 'perc', hum)
@@ -339,7 +346,7 @@ def song_t3():
         D(4 + i * .25, 82, 30 + i * 3)
     for bar in range(8, 18, 4):
         for k in range(16 if bar + 4 <= 18 else 8):
-            D(bar + k * .25, 82, 70 if k % 2 == 0 else 48, 4)
+            D(bar + k * .25, 82, 52 if k % 2 == 0 else 36, 4)  # 17 déc. : shaker plus discret (aigus)
         for k in (0, 2):
             if bar + k < 18:
                 D(bar + k, 36, 86)
@@ -352,15 +359,20 @@ def song_t3():
 
 
 def song_t2():
-    """Ossature de la musique « Rythmé » de Kodda (amapiano léger, validée par Khalidou), transposée de la mineur à do mineur."""
+    """Ossature de la musique « Rythmé » de Kodda (amapiano léger, validée par Khalidou), transposée de la mineur à sol mineur.
+    17 déc. : sol mineur (−2) au lieu de do mineur (+3) — Khalidou trouvait des notes trop aiguës (thème jusqu'à ré#6) ;
+    tout descend de 5 demi-tons : thème ré5–la#5, log drum ré2–sol3."""
     s = song_b()
-    up = 3
+    up = -2
     for e in s.notes:
         if e['stem'] not in ('drums', 'fx'):
             e['midi'] += up
-    s.key = 'C mineur'
+    for e in s.notes:  # log drum : rien sous mi2 (inaudible sur un téléphone) — les notes plus graves remontent d'une octave
+        if e['stem'] == 'logdrum' and e['midi'] < 40:
+            e['midi'] += 12
+    s.key = 'G mineur'
     s.scale = [(p + up) % 12 for p in s.scale]
-    ren = {'Am9': 'Cm9', 'Fmaj9': 'Abmaj9', 'Dm11': 'Fm11', 'E7(b9)': 'G7(b9)', 'Am': 'Cm'}
+    ren = {'Am9': 'Gm9', 'Fmaj9': 'Ebmaj9', 'Dm11': 'Cm11', 'E7(b9)': 'D7(b9)', 'Am': 'Gm'}
     for c in s.chords:
         c['pcs'] = sorted({(p + up) % 12 for p in c['pcs']})
         c['sym'] = ren.get(c['sym'], c['sym'])

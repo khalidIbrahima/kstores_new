@@ -213,7 +213,7 @@ def match_eq(st, max_db=6.0, max_boost_low=4.0):
     corr = []
     for c in cs:
         d = (TARGET[c] - bal[c]) * .8  # 80 % de l'écart : on corrige sans tout aplatir
-        hi = max_boost_low if c <= 125 else max_db  # pas plus de +4 dB dans le grave (sinon on monte le grondement)
+        hi = max_boost_low if c <= 125 else 2.0 if c >= 2000 else max_db  # grave ≤ +4 dB ; aigus ≤ +2 dB par passe (17 déc. : « notes trop aiguës »)
         corr.append(float(np.clip(d, -max_db, hi)))
     corr = np.array(corr) - np.interp(np.log2(1000), np.log2(cs), corr)  # 1 kHz inchangé
     n = 4097
@@ -258,13 +258,13 @@ MIX = {
                      'arp': (-8, -.25, [('hp', 200, .7, 0, 2), ('highshelf', 5000, .7, 1.5, 0)], .3, .8),
                      'bass': (-3, 0, [('hp', 35, .7, 0, 2), ('peak', 700, 1.0, 2, 0), ('lp', 3000, .7, 0, 2)], .02, 0),
                      'vibes': (-2, .2, [('hp', 300, .7, 0, 2), ('peak', 500, 1.0, -2, 0)], .4, .6),
-                     'drums': (-4, 0, [('hp', 45, .7, 0, 2), ('peak', 400, 1.2, -3, 0), ('highshelf', 6000, .7, 2, 0)], .08, .7),
+                     'drums': (-4, 0, [('hp', 45, .7, 0, 2), ('peak', 400, 1.2, -3, 0), ('highshelf', 6000, .7, 0, 0)], .08, .7),
                      'fx': (-18, 0, [('hp', 300, .7, 0, 2)], .5, 1.0)}},
     'T2': {'t60': 1.1, 'pre': .012, 'damp': 9000, 'ceil': -2.0, 'fade': .2, 'clip': {'drums': 3, 'lead': 1.5}, 'duck': ('logdrum',),
            'stems': {'keys': (-5, 0, [('hp', 180, .7, 0, 2), ('peak', 350, 1.0, -2, 0)], .22, 1.0),
                      'lead': (-3, .1, [('hp', 200, .7, 0, 2), ('peak', 450, 1.0, -2, 0), ('highshelf', 5000, .7, 2, 0)], .25, .6),
                      'pad': (-15, 0, [('hp', 250, .7, 0, 2), ('lp', 6000, .7, 0, 2)], .4, 1.0),
-                     'drums': (-2, 0, [('hp', 45, .7, 0, 2), ('peak', 400, 1.2, -3, 0), ('highshelf', 6000, .7, 2, 0)], .06, .8),
+                     'drums': (-2, 0, [('hp', 45, .7, 0, 2), ('peak', 400, 1.2, -3, 0), ('highshelf', 6000, .7, 0, 0)], .06, .8),
                      'logdrum': (0, 0, [('peak', 700, 1.0, 2.5, 0)], .03, 0),
                      'fx': (-16, 0, [('hp', 300, .7, 0, 2)], .5, 1.0)}},
     'T3': {'t60': 1.4, 'pre': .015, 'damp': 9000, 'ceil': -1.5, 'fade': .3, 'clip': {'drums': 2.5}, 'duck': ('bass',),
@@ -273,7 +273,7 @@ MIX = {
                      'bass': (-2, 0, [('hp', 35, .7, 0, 2), ('peak', 700, 1.0, 2, 0), ('lp', 3000, .7, 0, 2)], .02, 0),
                      'flute': (-4, .1, [('hp', 300, .7, 0, 2)], .35, .5),
                      'celesta': (-12, 0, [('hp', 400, .7, 0, 2)], .5, 1.0),
-                     'drums': (-3, 0, [('hp', 45, .7, 0, 2), ('peak', 400, 1.2, -3, 0), ('highshelf', 6000, .7, 2, 0)], .07, .8),
+                     'drums': (-3, 0, [('hp', 45, .7, 0, 2), ('peak', 400, 1.2, -3, 0), ('highshelf', 6000, .7, 0, 0)], .07, .8),
                      'fx': (-15, 0, [('hp', 300, .7, 0, 2)], .5, 1.0)}},
 }
 DUR = {'T1': 24 * 60 / 100, 'T2': 28 * 60 / 112.5, 'T3': 22 * 60 / 96}
@@ -350,6 +350,8 @@ def main():
         cut = min(6.0 + applied[c] for c in TARGET)  # pas plus de −6 dB cumulés sur une octave (un creux plus profond sonne creux)
         bus, step = match_eq(bus, max_db=max(0.5, min(6.0, cut)), max_boost_low=min(room[63], room[125]))
         applied = {c: applied[c] + step[c] for c in TARGET}
+        if any(applied[c] > 2.0 for c in (2000, 4000, 8000, 16000)):
+            break  # aigus : +2 dB cumulés au plus
     bus *= 10 ** ((-14 - lufs(bus)) / 20)
     bus, glue_gr = glue(bus)
     report.append('EQ bus ' + ' '.join(f'{c}:{v:+.1f}' for c, v in applied.items()) + f' ; compresseur {glue_gr:.1f} dB max')

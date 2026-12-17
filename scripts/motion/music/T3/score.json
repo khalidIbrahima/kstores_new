@@ -498,7 +498,7 @@
 "grid": 8.0,
 "dur": 0.25,
 "midi": 82,
-"vel": 70,
+"vel": 52,
 "stem": "drums",
 "voice": "perc"
 },
@@ -506,7 +506,7 @@
 "beat": 8.0,
 "grid": 8.0,
 "dur": 1.2,
-"midi": 77,
+"midi": 65,
 "vel": 58,
 "stem": "celesta",
 "voice": "sparkle"
@@ -524,7 +524,7 @@
 "beat": 8.00177,
 "grid": 8,
 "dur": 0.95,
-"midi": 84,
+"midi": 72,
 "vel": 80,
 "stem": "flute",
 "voice": "mel"
@@ -551,7 +551,7 @@
 "beat": 8.12,
 "grid": 8.12,
 "dur": 1.2,
-"midi": 81,
+"midi": 69,
 "vel": 52,
 "stem": "celesta",
 "voice": "sparkle"
@@ -560,7 +560,7 @@
 "beat": 8.24,
 "grid": 8.24,
 "dur": 1.2,
-"midi": 84,
+"midi": 72,
 "vel": 46,
 "stem": "celesta",
 "voice": "sparkle"
@@ -570,7 +570,7 @@
 "grid": 8.25,
 "dur": 0.25,
 "midi": 82,
-"vel": 48,
+"vel": 36,
 "stem": "drums",
 "voice": "perc"
 },
@@ -578,7 +578,7 @@
 "beat": 8.36,
 "grid": 8.36,
 "dur": 1.2,
-"midi": 89,
+"midi": 77,
 "vel": 40,
 "stem": "celesta",
 "voice": "sparkle"
@@ -606,7 +606,7 @@
 "grid": 8.5,
 "dur": 0.25,
 "midi": 82,
-"vel": 70,
+"vel": 52,
 "stem": "drums",
 "voice": "perc"
 },
@@ -642,25 +642,16 @@
 "grid": 8.75,
 "dur": 0.25,
 "midi": 82,
-"vel": 48,
+"vel": 36,
 "stem": "drums",
 "voice": "perc"
-},
-{
-"beat": 8.99718,
-"grid": 9.0,
-"dur": 0.45,
-"midi": 72,
-"vel": 62,
-"stem": "marimba",
-"voice": "v3"
 },
 {
 "beat": 8.9994,
 "grid": 9.0,
 "dur": 0.25,
 "midi": 82,
-"vel": 70,
+"vel": 52,
 "stem": "drums",
 "voice": "perc"
 },
@@ -677,7 +668,7 @@
 "beat": 9.00669,
 "grid": 9,
 "dur": 0.475,
-"midi": 81,
+"midi": 69,
 "vel": 72,
 "stem": "flute",
 "voice": "mel"
@@ -687,7 +678,7 @@
 "grid": 9.25,
 "dur": 0.25,
 "midi": 82,
-"vel": 48,
+"vel": 36,
 "stem": "drums",
 "voice": "perc"
 },
@@ -704,7 +695,7 @@
 "beat": 9.49744,
 "grid": 9.5,
 "dur": 0.475,
-"midi": 84,
+"midi": 72,
 "vel": 74,
 "stem": "flute",
 "voice": "mel"
@@ -723,7 +714,7 @@
 "grid": 9.5,
 "dur": 0.25,
 "midi": 82,
-"vel": 70,
+"vel": 52,
 "stem": "drums",
 "voice": "perc"
 },
@@ -768,7 +759,7 @@
 "grid": 9.75,
 "dur": 0.25,
 "midi": 82,
-"vel": 48,
+"vel": 36,
 "stem": "drums",
 "voice": "perc"
 },
@@ -786,7 +777,7 @@
 "grid": 10.0,
 "dur": 0.25,
 "midi": 82,
-"vel": 70,
+"vel": 52,
 "stem": "drums",
 "voice": "perc"
 },
@@ -812,7 +803,7 @@
 "beat": 10.00679,
 "grid": 10,
 "dur": 1.4249999999999998,
-"midi": 86,
+"midi": 74,
 "vel": 80,
 "stem": "flute",
 "voice": "mel"
@@ -822,7 +813,7 @@
 "grid": 10.25,
 "dur": 0.25,
 "midi": 82,
-"vel": 48,
+"vel": 36,
 "stem": "drums",
 "voice": "perc"
 },
@@ -849,7 +840,7 @@
 "grid": 10.5,
 "dur": 0.25,
 "midi": 82,
-"vel": 70,
+"vel": 52,
 "stem": "drums",
 "voice": "perc"
 },
@@ -885,7 +876,7 @@
 "grid": 10.75,
 "dur": 0.25,
 "midi": 82,
-"vel": 48,
+"vel": 36,
 "stem": "drums",
 "voice": "perc"
 },
@@ -894,7 +885,7 @@
 "grid": 11.0,
 "dur": 0.25,
 "midi": 82,
-"vel": 70,
+"vel": 52,
 "stem": "drums",
 "voice": "perc"
 },
@@ -921,7 +912,7 @@
 "grid": 11.25,
 "dur": 0.25,
 "midi": 82,
-"vel": 48,
+"vel": 36,
 "stem": "drums",
 "voice": "perc"
 },
@@ -939,7 +930,7 @@
 "grid": 11.5,
 "dur": 0.25,
 "midi": 82,
-"vel": 70,
+"vel": 52,
 "stem": "drums",
 "voice": "perc"
 },
@@ -965,7 +956,7 @@
 "beat": 11.50072,
 "grid": 11.5,
 "dur": 0.475,
-"midi": 84,
+"midi": 72,
 "vel": 70,
 "stem": "flute",
 "voice": "mel"
@@ -1002,7 +993,7 @@
 "grid": 11.75,
 "dur": 0.25,
 "midi": 82,
-"vel": 48,
+"vel": 36,
 "stem": "drums",
 "voice": "perc"
 },
@@ -1028,7 +1019,7 @@
 "beat": 11.997,
 "grid": 12,
 "dur": 0.95,
-"midi": 81,
+"midi": 69,
 "vel": 82,
 "stem": "flute",
 "voice": "mel"
@@ -1038,7 +1029,7 @@
 "grid": 12.0,
 "dur": 0.25,
 "midi": 82,
-"vel": 70,
+"vel": 52,
 "stem": "drums",
 "voice": "perc"
 },
@@ -1056,7 +1047,7 @@
 "grid": 12.25,
 "dur": 0.25,
 "midi": 82,
-"vel": 48,
+"vel": 36,
 "stem": "drums",
 "voice": "perc"
 },
@@ -1074,7 +1065,7 @@
 "grid": 12.5,
 "dur": 0.25,
 "midi": 82,
-"vel": 70,
+"vel": 52,
 "stem": "drums",
 "voice": "perc"
 },
@@ -1119,7 +1110,7 @@
 "grid": 12.75,
 "dur": 0.25,
 "midi": 82,
-"vel": 48,
+"vel": 36,
 "stem": "drums",
 "voice": "perc"
 },
@@ -1127,7 +1118,7 @@
 "beat": 12.99707,
 "grid": 13,
 "dur": 0.475,
-"midi": 84,
+"midi": 72,
 "vel": 72,
 "stem": "flute",
 "voice": "mel"
@@ -1155,7 +1146,7 @@
 "grid": 13.0,
 "dur": 0.25,
 "midi": 82,
-"vel": 70,
+"vel": 52,
 "stem": "drums",
 "voice": "perc"
 },
@@ -1164,7 +1155,7 @@
 "grid": 13.25,
 "dur": 0.25,
 "midi": 82,
-"vel": 48,
+"vel": 36,
 "stem": "drums",
 "voice": "perc"
 },
@@ -1172,7 +1163,7 @@
 "beat": 13.49484,
 "grid": 13.5,
 "dur": 0.475,
-"midi": 86,
+"midi": 74,
 "vel": 72,
 "stem": "flute",
 "voice": "mel"
@@ -1200,7 +1191,7 @@
 "grid": 13.5,
 "dur": 0.25,
 "midi": 82,
-"vel": 70,
+"vel": 52,
 "stem": "drums",
 "voice": "perc"
 },
@@ -1245,7 +1236,7 @@
 "grid": 13.75,
 "dur": 0.25,
 "midi": 82,
-"vel": 48,
+"vel": 36,
 "stem": "drums",
 "voice": "perc"
 },
@@ -1253,7 +1244,7 @@
 "beat": 13.99325,
 "grid": 14,
 "dur": 1.4249999999999998,
-"midi": 89,
+"midi": 77,
 "vel": 78,
 "stem": "flute",
 "voice": "mel"
@@ -1290,7 +1281,7 @@
 "grid": 14.0,
 "dur": 0.25,
 "midi": 82,
-"vel": 70,
+"vel": 52,
 "stem": "drums",
 "voice": "perc"
 },
@@ -1299,7 +1290,7 @@
 "grid": 14.25,
 "dur": 0.25,
 "midi": 82,
-"vel": 48,
+"vel": 36,
 "stem": "drums",
 "voice": "perc"
 },
@@ -1326,7 +1317,7 @@
 "grid": 14.5,
 "dur": 0.25,
 "midi": 82,
-"vel": 70,
+"vel": 52,
 "stem": "drums",
 "voice": "perc"
 },
@@ -1362,7 +1353,7 @@
 "grid": 14.75,
 "dur": 0.25,
 "midi": 82,
-"vel": 48,
+"vel": 36,
 "stem": "drums",
 "voice": "perc"
 },
@@ -1389,7 +1380,7 @@
 "grid": 15.0,
 "dur": 0.25,
 "midi": 82,
-"vel": 70,
+"vel": 52,
 "stem": "drums",
 "voice": "perc"
 },
@@ -1398,7 +1389,7 @@
 "grid": 15.25,
 "dur": 0.25,
 "midi": 82,
-"vel": 48,
+"vel": 36,
 "stem": "drums",
 "voice": "perc"
 },
@@ -1406,7 +1397,7 @@
 "beat": 15.49438,
 "grid": 15.5,
 "dur": 0.475,
-"midi": 84,
+"midi": 72,
 "vel": 70,
 "stem": "flute",
 "voice": "mel"
@@ -1434,7 +1425,7 @@
 "grid": 15.5,
 "dur": 0.25,
 "midi": 82,
-"vel": 70,
+"vel": 52,
 "stem": "drums",
 "voice": "perc"
 },
@@ -1479,7 +1470,7 @@
 "grid": 15.75,
 "dur": 0.25,
 "midi": 82,
-"vel": 48,
+"vel": 36,
 "stem": "drums",
 "voice": "perc"
 },
@@ -1497,7 +1488,7 @@
 "grid": 16.0,
 "dur": 0.25,
 "midi": 82,
-"vel": 70,
+"vel": 52,
 "stem": "drums",
 "voice": "perc"
 },
@@ -1514,7 +1505,7 @@
 "beat": 16.00303,
 "grid": 16,
 "dur": 0.95,
-"midi": 82,
+"midi": 70,
 "vel": 80,
 "stem": "flute",
 "voice": "mel"
@@ -1533,7 +1524,7 @@
 "grid": 16.25,
 "dur": 0.25,
 "midi": 82,
-"vel": 48,
+"vel": 36,
 "stem": "drums",
 "voice": "perc"
 },
@@ -1551,7 +1542,7 @@
 "grid": 16.5,
 "dur": 0.25,
 "midi": 82,
-"vel": 70,
+"vel": 52,
 "stem": "drums",
 "voice": "perc"
 },
@@ -1596,7 +1587,7 @@
 "grid": 16.75,
 "dur": 0.25,
 "midi": 82,
-"vel": 48,
+"vel": 36,
 "stem": "drums",
 "voice": "perc"
 },
@@ -1623,7 +1614,7 @@
 "grid": 17.0,
 "dur": 0.25,
 "midi": 82,
-"vel": 70,
+"vel": 52,
 "stem": "drums",
 "voice": "perc"
 },
@@ -1640,7 +1631,7 @@
 "beat": 17.00795,
 "grid": 17,
 "dur": 0.95,
-"midi": 91,
+"midi": 79,
 "vel": 88,
 "stem": "flute",
 "voice": "mel"
@@ -1650,7 +1641,7 @@
 "grid": 17.25,
 "dur": 0.25,
 "midi": 82,
-"vel": 48,
+"vel": 36,
 "stem": "drums",
 "voice": "perc"
 },
@@ -1668,7 +1659,7 @@
 "grid": 17.5,
 "dur": 0.25,
 "midi": 82,
-"vel": 70,
+"vel": 52,
 "stem": "drums",
 "voice": "perc"
 },
@@ -1713,7 +1704,7 @@
 "grid": 17.75,
 "dur": 0.25,
 "midi": 82,
-"vel": 48,
+"vel": 36,
 "stem": "drums",
 "voice": "perc"
 },
@@ -1721,7 +1712,7 @@
 "beat": 17.99458,
 "grid": 18,
 "dur": 2.8499999999999996,
-"midi": 89,
+"midi": 77,
 "vel": 84,
 "stem": "flute",
 "voice": "mel"
@@ -1757,7 +1748,7 @@
 "beat": 18.0,
 "grid": 18.0,
 "dur": 1.2,
-"midi": 77,
+"midi": 65,
 "vel": 58,
 "stem": "celesta",
 "voice": "sparkle"
@@ -1811,7 +1802,7 @@
 "beat": 18.12,
 "grid": 18.12,
 "dur": 1.2,
-"midi": 81,
+"midi": 69,
 "vel": 52,
 "stem": "celesta",
 "voice": "sparkle"
@@ -1838,7 +1829,7 @@
 "beat": 18.24,
 "grid": 18.24,
 "dur": 1.2,
-"midi": 84,
+"midi": 72,
 "vel": 46,
 "stem": "celesta",
 "voice": "sparkle"
@@ -1847,7 +1838,7 @@
 "beat": 18.36,
 "grid": 18.36,
 "dur": 1.2,
-"midi": 89,
+"midi": 77,
 "vel": 40,
 "stem": "celesta",
 "voice": "sparkle"
