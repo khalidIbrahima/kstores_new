@@ -617,3 +617,4 @@ Les directions ci-dessous sont un point de départ. Les ajuster si les vraies ph
   - carte du site refaite (vrai logo, Archivo, accents) ; titre et description du site avec accents ;
   - polices Archivo WOFF (OFL) dans `assets/og/` ; `src/lib/share.ts` (+ tests), `src/lib/og.tsx`.
 - Vérifié en local (faux PostgREST, vraies photos) : 12 images regardées, balises og/twitter contrôlées. `npm test` 40 OK, build OK, lint sans nouvelle erreur.
+- **17 déc., en ligne** (accord : « ok ») : `main` avancé sur `apercus-liens` (0e3dd1f), déploiement Production terminé. Vérifié en prod : images FuryCube G11 (photo alicdn, −12 %, jusqu'au 3 janvier) et chaise LED (photo Supabase, −20 %) correctes, polices chargées.
